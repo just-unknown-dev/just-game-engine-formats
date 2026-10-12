@@ -1,0 +1,23 @@
+name: just_game_engine_formats
+description: "The Just Game Engine's saved file formats in pure Dart: scenes and timelines with their migrations, animator graphs, tags and physics layers."
+version: 0.1.0
+homepage: https://github.com/just-unknown-dev/just-game-engine-formats
+repository: https://github.com/just-unknown-dev/just-game-engine-formats
+issue_tracker: https://github.com/just-unknown-dev/just-game-engine-formats/issues
+
+topics:
+  - gamedev
+  - game-engine
+  - serialization
+  - migration
+
+environment:
+  sdk: ^3.11.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.31.2
+  # Only a floor for test_core, which allows 3.x: before 4.1.0 it looks
+  # for a compiler snapshot Dart 3.13 no longer has, so tests resolved
+  # with `dart pub downgrade` would not load.
+  frontend_server_client: ^4.1.0
