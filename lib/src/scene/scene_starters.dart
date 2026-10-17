@@ -9,7 +9,7 @@ import 'scene_format.dart';
 
 /// The scene a new level starts from, as its file holds it.
 ///
-/// The editor's New Scene and `just scene new` both write these, so a level
+/// The editor's New Scene and `just game scene new` both write these, so a level
 /// made either way is the same file. They are the engine's components in
 /// their saved form — every field written, as the scene codec writes them —
 /// and the editor's tests check that encoding the live components still

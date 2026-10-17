@@ -6,9 +6,11 @@ The engine, the editor and the `just` command-line tool all use this package, so
 
 | Format | What | Current |
 |---|---|---|
-| `SceneFormat` | `*.scene.json`, with `SceneMigrations` and `MigrationHooks` | 9 |
+| `SceneFormat` | `*.scene.json`, with `SceneMigrations` and `MigrationHooks` | 10 |
 | `TimelineFormat` | `*.timeline.json` | 2 |
 | `AnimatorGraph` | `*.animator.json` | 2 |
+| `PrefabFile` | `*.prefab.json`, with `PrefabExpander`, `PrefabCollapse` and `PrefabApply` | 1 |
+| `MaterialFile` | `*.material.json` | 1 |
 
 ```dart
 import 'dart:convert';

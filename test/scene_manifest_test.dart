@@ -1,4 +1,4 @@
-// scenes.json, the naming rules and the starters, as `just scene` and the
+// scenes.json, the naming rules and the starters, as `just game scene` and the
 // editor's New Scene both use them.
 
 import 'package:just_game_engine_formats/just_game_engine_formats.dart';

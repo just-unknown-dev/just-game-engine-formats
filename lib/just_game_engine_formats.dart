@@ -8,6 +8,11 @@
 ///   ([SceneMigrations]), with the packages' own rules as [MigrationHooks].
 /// - [TimelineFormat]: the same for timelines.
 /// - [AnimatorGraph]: the `.animator.json` state machine.
+/// - [MaterialFile]: a `.material.json` that 3-D shapes and models draw
+///   with.
+/// - [PrefabFile]: a `.prefab.json` scenes and other prefabs place as an
+///   instance ([PrefabInstance]), made into entities by [PrefabExpander]
+///   and worked back out by [PrefabCollapse].
 /// - [UnsupportedFormatVersionException]: a file newer than this version
 ///   reads.
 /// - [SceneStarters], [SceneManifest] and [SceneNames]: what a new level
@@ -21,6 +26,10 @@ library;
 
 export 'src/animator/animator_graph.dart';
 export 'src/foundation/unsupported_format_version.dart';
+export 'src/material/material_file.dart';
+export 'src/prefab/prefab_apply.dart';
+export 'src/prefab/prefab_expander.dart';
+export 'src/prefab/prefab_file.dart';
 export 'src/project/project_files.dart';
 export 'src/scene/migration_hooks.dart';
 export 'src/scene/scene_format.dart';

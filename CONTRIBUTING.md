@@ -37,12 +37,12 @@ A bug report should have:
 - the version of this package (or of `just_game_engine`, which re-exports it) and the output of `dart --version`;
 - the file, or the smallest part of it that shows the problem, with its version key: `version` for a scene or an animator graph, `formatVersion` for a timeline. Take out anything you don't want to make public;
 - for a migration bug, what `SceneFormat.migrateWithReport` gave back: the scene and its `notes` (`example/just_game_engine_formats_example.dart` prints them);
-- where it happened: the engine loading a scene, the editor, or `just upgrade`, `just scene migrate` or `just check`. All of them run this package's code, so two of them disagreeing about the same file is a bug too;
+- where it happened: the engine loading a scene, the editor, or `just upgrade`, `just game scene migrate`, `just game migrate` or `just game check`. All of them run this package's code, so two of them disagreeing about the same file is a bug too;
 - which packages add migration rules (`MigrationHooks`) to your engine. A kit's components are brought forward by the kit's own rules.
 
-A scene that migrates correctly but loads wrongly belongs in [just_game_engine](https://github.com/just-unknown-dev/just-game-engine/issues): its `SceneLoader` and component codecs read the migrated JSON. A kit's component brought forward wrongly by that kit's rules belongs to the kit. How `just` rewrites files on disk (locking, rollback, refusing while the editor is open) belongs in [just_cli](https://github.com/just-unknown-dev/just-cli/issues); what the rewritten file holds belongs here.
+A scene that migrates correctly but loads wrongly belongs in [just_game_engine](https://github.com/just-unknown-dev/just-game-engine/issues): its `SceneLoader` and component codecs read the migrated JSON. A kit's component brought forward wrongly by that kit's rules belongs to the kit. How `just` rewrites files on disk (locking, rollback, refusing while the editor is open) belongs in [just_game_engine_cli](https://github.com/just-unknown-dev/just-game-engine-cli/issues); what the rewritten file holds belongs here.
 
-For a feature, open an issue labelled **`enhancement`** that describes the problem it solves and how it should behave. The package's scope is the engine's saved files as plain JSON: scene and timeline versions and their migrations, the animator graph, the starter scenes, the scene list and scene names, and the project's tag and physics-layer files. Loading them into a world is `just_game_engine`'s job, editing them is the editor's, and rewriting them on disk is `just_cli`'s. A new format version changes every game's saved files and needs the engine, the editor and `just` to follow, so open the issue first and agree the approach before you write it.
+For a feature, open an issue labelled **`enhancement`** that describes the problem it solves and how it should behave. The package's scope is the engine's saved files as plain JSON: scene and timeline versions and their migrations, the animator graph, the starter scenes, the scene list and scene names, and the project's tag and physics-layer files. Loading them into a world is `just_game_engine`'s job, editing them is the editor's, and rewriting them on disk is `just_game_engine_cli`'s. A new format version changes every game's saved files and needs the engine, the editor and `just` to follow, so open the issue first and agree the approach before you write it.
 
 ---
 
@@ -72,7 +72,7 @@ If you're working from the Just engine monorepo, run every command from `package
 The package has no dependencies besides its dev tools (`lints`, `test`, and a floor for `test`'s own `frontend_server_client`, explained in `pubspec.yaml`), so there is nothing to override here. The work goes the other way: these packages depend on it.
 
 - `just_game_engine` re-exports it, so games never import it directly. The engine's re-exporting files, such as `lib/src/ecs/serialization/scene_format.dart`, use `show` lists: a new public name reaches games only once it is added there.
-- `just_cli` uses it for `just create`, `just scene`, `just upgrade` and `just check`.
+- `just_game_engine_cli` uses it for `just create` (its `create` hook), `just game scene`, `just game migrate` (which `just upgrade` runs) and `just game check`.
 - `just_platformer_kit`, `just_sprite_editor` and `just_ui_editor` list it in their pubspecs too.
 
 To try a change in one of them, check that package out next to this repository and add a `pubspec_overrides.yaml` to its root:
@@ -84,7 +84,7 @@ dependency_overrides:
     path: ../just_game_engine_formats # your clone of this repository
 ```
 
-Then run `flutter pub get` there (`dart pub get` for `just_cli`). Delete the file or the entry to go back to the published version. If your change means work in those packages, say so in the pull request: this package is released first, and they follow.
+Then run `flutter pub get` there (`dart pub get` for `just_game_engine_cli`). Delete the file or the entry to go back to the published version. If your change means work in those packages, say so in the pull request: this package is released first, and they follow.
 
 ---
 
@@ -113,15 +113,15 @@ A few rules hold the package together. Keep them:
 - **Saved files must keep loading.** Games hold files written by older versions, and `SceneFormat.migrate` must bring any of them, from v0 on, up to `SceneFormat.current`. Never remove, reorder or renumber a step in `SceneMigrations.chain` or `TimelineFormat.chain`.
 - **A change to what is saved is a new step.** When an old file would otherwise be misread (a field renamed, moved or split, a default changed), add a step and raise the version: see [Adding a Format Version](#adding-a-format-version). A new optional field whose absence means what it meant before needs no step.
 - **A step runs once per file.** A scene saved at the current version never goes through the older steps again. A fix to a shipped step only helps files not yet saved past it; files already saved need a new step.
-- **A migration keeps what the file meant.** When a default changes, the step writes the old default into files that left it out, as `V8ToV9` does for every body setting, so the game plays the same. When a step has to drop or guess something, it says so with a `MigrationNote` in `run.notes`; `just scene migrate` and the editor show them.
+- **A migration keeps what the file meant.** When a default changes, the step writes the old default into files that left it out, as `V8ToV9` does for every body setting, so the game plays the same. When a step has to drop or guess something, it says so with a `MigrationNote` in `run.notes`; `just game scene migrate` and the editor show them.
 - **Newer files are refused, never guessed at.** A version above what this package reads throws `UnsupportedFormatVersionException`, which is a `FormatException`: `SceneFormat.migrate`, `TimelineFormat.ensureSupported`, `AnimatorGraph.fromJson`, `TagsFile.parse` and `PhysicsLayersFile.parse` all do. A file read anyway and saved again would lose what the newer format added. Keep this for any new versioned file.
 - **Broken files are a `FormatException`, never a crash.** A version that is not a whole number from 0 up is refused by `readFormatVersion`, which every `versionOf` uses. A value of the wrong type, where a migration step or a reader casts it, becomes a `FormatException` naming the step or the file, through `readingJson`. `just` and the editor catch `FormatException` to report a file they can't read, and anything else stops them with "Unexpected error". A `problems()` list never throws: it reports what `parse` would refuse. Give a new reader or step the same treatment, and guard `toInt()` against infinity, which JSON reads `1e400` as.
 - **Migration is a pure function of the JSON.** It never changes the caller's map: `SceneFormat` and `TimelineFormat` work on copies, and return the input itself when it is already current. It reads no clock, no random numbers and no files. That is why `just upgrade` writes, byte for byte, the scene the engine migrates as it loads.
 - **What comes out is typed as `jsonDecode` types a file.** Each step's result, the package hooks' included, goes through `jsonCopy`, and so do the starters, so the caller can edit them in place. A step can build its output with plain literals; `test/json_typing_test.dart` checks the result.
 - **Write the oldest version that holds the data, where a format allows it.** An animator graph is written as format 1 unless it uses a format 2 feature (`usesVersion2`), so a graph that doesn't need format 2 saves exactly as before.
 - **Migration rules belong to one engine.** Packages add theirs to an engine's own `MigrationHooks` (`engine.context.migrations` in `just_game_engine`); `MigrationHooks.none` is frozen. `test/no_process_state_test.dart` fails on any static field under `lib/src` that is not `const`, unless its `_allowed` list names it with the reason it is safe.
-- **The starters are what the engine writes.** `SceneStarters` holds the engine's components in their saved form, at `SceneFormat.current`; the editor's New Scene and `just scene new` both write them. `just_game_engine_editor`'s `test/scene_starters_parity_test.dart` fails when a component gains a field or changes a default: update `scene_starters.dart` to match.
-- **The project files mirror the engine.** `TagsFile` and `PhysicsLayersFile` read what the engine's own `TagLibrary` and `PhysicsLayers` read. Change both together, or `just check` and the engine will disagree.
+- **The starters are what the engine writes.** `SceneStarters` holds the engine's components in their saved form, at `SceneFormat.current`; the editor's New Scene and `just game scene new` both write them. `just_game_engine_editor`'s `test/scene_starters_parity_test.dart` fails when a component gains a field or changes a default: update `scene_starters.dart` to match.
+- **The project files mirror the engine.** `TagsFile` and `PhysicsLayersFile` read what the engine's own `TagLibrary` and `PhysicsLayers` read. Change both together, or `just game check` and the engine will disagree.
 
 ---
 
@@ -160,7 +160,7 @@ The package runs on the web, so a change that touches numbers or types should pa
 
 There is no `dart_test.yaml` and there are no test tags.
 
-**Tests in other packages.** Most step-by-step migration tests live in `just_game_engine`, which also loads the migrated scenes: `test/scene_migration_test.dart`, `test/camera_migration_test.dart`, `test/migration_v6_test.dart`, `test/migration_hooks_test.dart`, `test/physics_body_settings_test.dart` and `test/component_codec_test.dart`, among others. `just_cli`'s `test/scene_upgrade_test.dart` covers `just scene` and `just upgrade`. After changing a step, a starter or a reader, run those against your checkout (see [Packages That Use This One](#packages-that-use-this-one)).
+**Tests in other packages.** Most step-by-step migration tests live in `just_game_engine`, which also loads the migrated scenes: `test/scene_migration_test.dart`, `test/camera_migration_test.dart`, `test/migration_v6_test.dart`, `test/migration_hooks_test.dart`, `test/physics_body_settings_test.dart` and `test/component_codec_test.dart`, among others. `just_game_engine_cli`'s `test/scene_test.dart` and `test/migrate_test.dart` cover `just game scene` and `just game migrate` (which `just upgrade` runs). After changing a step, a starter or a reader, run those against your checkout (see [Packages That Use This One](#packages-that-use-this-one)).
 
 **Writing tests.** Write the old JSON in the test as a plain map, run it through `SceneFormat.migrate` or `SceneFormat.migrateWithReport`, and check the fields that changed. Where it matters, check that the input map is unchanged, as `test/formats_test.dart` does. For a reader, add a test that reads JSON written before your change.
 
@@ -195,7 +195,7 @@ There is no `dart_test.yaml` and there are no test tags.
    ```
    If you changed a step, a starter or a reader, also run the tests in `just_game_engine` and `just_game_engine_editor` named under [Running the Tests](#running-the-tests).
 4. Commit with a [conventional commit message](#commit-message-convention).
-5. Push to your fork and open a pull request against `main`. Say what changed and why. Name any format version it raises, and what it means for `just_game_engine`, the editor and `just_cli`.
+5. Push to your fork and open a pull request against `main`. Say what changed and why. Name any format version it raises, and what it means for `just_game_engine`, the editor and `just_game_engine_cli`.
 6. Answer review feedback.
 
 Small pull requests are easier to review.

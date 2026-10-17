@@ -1,3 +1,9 @@
+## 0.2.0
+
+- **Scene format 10** (`V9ToV10`, a step that changes nothing): a scene entry may place a prefab.
+- **Prefab files**: `PrefabFile` (`*.prefab.json`, format 1: one entity at the top, ids of letters and digits, parents before children), `PrefabEntity`, `PrefabInstance` (overrides, removed entities, added and removed components, names), `PrefabOverride`; `PrefabExpander` (`expand`, `apply`, `expandScene`, `collapseScene`, `pathsIn`), `PrefabCollapse.diff` and `PrefabApply` for an editor's round trip.
+- **Material files**: `MaterialFile` (`*.material.json`, format 1): lit or layered, colours, five maps, tiling, natural, metre or world texture coordinates, up to four layers.
+
 ## 0.1.0
 
 The first release: the Just Game Engine's saved file formats as a pure Dart package, with no Flutter, `dart:ui` or `dart:io`. The engine, the editor and the `just` command-line tool all read and migrate files with it, and `just_game_engine` re-exports all of it.

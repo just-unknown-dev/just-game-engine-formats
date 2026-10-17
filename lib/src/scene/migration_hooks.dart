@@ -41,7 +41,7 @@ final class MigrationHooks {
       _frozen ? const {} : _v0Components;
 
   /// Entity-level rules for the step from version [from] to [from] + 1
-  /// (1 to the last step's, 8 today): one component becoming several, or
+  /// (1 to the last step's, 9 today): one component becoming several, or
   /// moving to another entity. Run after the engine's own. Throws a
   /// [RangeError] for a step that takes none.
   List<EntityMigration> perEntity(int from) {
@@ -50,7 +50,7 @@ final class MigrationHooks {
   }
 
   /// Per component type, a rewrite of its `fields` for the step from [from]
-  /// (5 to the last step's, 8 today), run after the engine's own. Throws a
+  /// (5 to the last step's, 9 today), run after the engine's own. Throws a
   /// [RangeError] for a step that takes none.
   Map<String, FieldMigration> perType(int from) {
     RangeError.checkValueInInterval(from, 5, _lastStep, 'from');
