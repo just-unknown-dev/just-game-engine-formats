@@ -26,6 +26,8 @@ library;
 
 export 'src/animator/animator_graph.dart';
 export 'src/foundation/unsupported_format_version.dart';
+export 'src/material/material_2d_file.dart';
+export 'src/material/material_chain.dart';
 export 'src/material/material_file.dart';
 export 'src/prefab/prefab_apply.dart';
 export 'src/prefab/prefab_expander.dart';

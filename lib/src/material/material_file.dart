@@ -27,6 +27,20 @@ enum MaterialUv {
   world,
 }
 
+/// How a [MaterialFile] treats what is behind it.
+enum MaterialAlpha {
+  /// Solid: nothing behind it shows.
+  opaque,
+
+  /// Each pixel either drawn or not, by whether its alpha reaches
+  /// [MaterialFile.alphaCutoff]: leaves, fences, grass.
+  cutout,
+
+  /// Blended with what is behind it by [MaterialFile.opacity] and the
+  /// colour map's alpha: glass, water.
+  blend,
+}
+
 /// A material saved in its own file (`*.material.json`), which 3-D shapes
 /// and models refer to by path: change it once and everything drawn with
 /// it changes.
@@ -34,6 +48,10 @@ enum MaterialUv {
 /// Colours are 32-bit ARGB in sRGB, as a scene saves them. Maps are
 /// project paths; an empty one is not used. Every field has a default, so
 /// a file need only say what differs.
+///
+/// A **variant** names a [parent] material and keeps only what it changes
+/// ([overrides], by JSON key); everything else comes from the parent. Read
+/// one through [MaterialChain] (or [resolve]) before drawing with it.
 final class MaterialFile {
   const MaterialFile({
     this.kind = MaterialKind.lit,
@@ -42,7 +60,9 @@ final class MaterialFile {
     this.roughness = 0.75,
     this.emission = 0xFF000000,
     this.emissionStrength = 1,
+    this.alpha = MaterialAlpha.opaque,
     this.opacity = 1,
+    this.alphaCutoff = 0.5,
     this.unlit = false,
     this.doubleSided = false,
     this.colorMap = '',
@@ -51,10 +71,16 @@ final class MaterialFile {
     this.occlusionMap = '',
     this.emissionMap = '',
     this.normalScale = 1,
+    this.occlusionStrength = 1,
     this.tilingX = 1,
     this.tilingY = 1,
+    this.offsetX = 0,
+    this.offsetY = 0,
+    this.rotation = 0,
     this.uv = MaterialUv.natural,
     this.layers = const [],
+    this.parent = '',
+    this.overrides = const {},
   });
 
   /// The version this writes, and the newest it reads.
@@ -65,6 +91,52 @@ final class MaterialFile {
 
   /// The most layers a [MaterialKind.layered] material blends.
   static const int maxLayers = 4;
+
+  /// Every key a material saves, in the order it saves them: what a
+  /// variant can override.
+  static const List<String> keys = [
+    'kind',
+    'color',
+    'metallic',
+    'roughness',
+    'emission',
+    'emissionStrength',
+    'alpha',
+    'opacity',
+    'alphaCutoff',
+    'unlit',
+    'doubleSided',
+    'colorMap',
+    'metalRoughMap',
+    'normalMap',
+    'occlusionMap',
+    'emissionMap',
+    'normalScale',
+    'occlusionStrength',
+    'tiling',
+    'offset',
+    'rotation',
+    'uv',
+    'layers',
+  ];
+
+  /// The keys a game may change per entity as it runs — from code, the
+  /// inspector or the Timeline — with [withValues]: colours and numbers,
+  /// never maps, layers or switches.
+  static const List<String> animatableKeys = [
+    'color',
+    'metallic',
+    'roughness',
+    'emission',
+    'emissionStrength',
+    'opacity',
+    'alphaCutoff',
+    'normalScale',
+    'occlusionStrength',
+    'tiling',
+    'offset',
+    'rotation',
+  ];
 
   final MaterialKind kind;
 
@@ -78,8 +150,14 @@ final class MaterialFile {
   final int emission;
   final double emissionStrength;
 
-  /// How solid (0-1): below 1 it is blended with what is behind it.
+  /// How it treats what is behind it.
+  final MaterialAlpha alpha;
+
+  /// [MaterialAlpha.blend]: how solid (0-1).
   final double opacity;
+
+  /// [MaterialAlpha.cutout]: the alpha (0-1) a pixel needs to be drawn.
+  final double alphaCutoff;
 
   /// Drawn in its own colour, unlit by the scene.
   final bool unlit;
@@ -94,9 +172,18 @@ final class MaterialFile {
   /// How strongly [normalMap] bends the light.
   final double normalScale;
 
+  /// How much [occlusionMap] darkens (0-1).
+  final double occlusionStrength;
+
   /// How many times the maps repeat across a surface — or, with
   /// [MaterialUv.metres] and [MaterialUv.world], across a metre.
   final double tilingX, tilingY;
+
+  /// How far the maps are moved along the surface, in repeats.
+  final double offsetX, offsetY;
+
+  /// How far the maps are turned, in degrees.
+  final double rotation;
 
   final MaterialUv uv;
 
@@ -104,8 +191,19 @@ final class MaterialFile {
   /// [maxLayers]: weighed by a mesh's vertex red, green, blue and alpha.
   final List<String> layers;
 
+  /// The material this one is a variant of, by path; empty for none.
+  final String parent;
+
+  /// A variant's own keys (from [keys]); the rest come from [parent].
+  /// Ignored when there is no parent.
+  final Set<String> overrides;
+
+  /// Whether it is a variant of another material.
+  bool get isVariant => parent.isNotEmpty;
+
   /// Whether [path] names a material file.
-  static bool isMaterialPath(String path) => path.toLowerCase().endsWith(ending);
+  static bool isMaterialPath(String path) =>
+      path.toLowerCase().endsWith(ending);
 
   /// What is wrong with it, for a person; empty when nothing is. Never
   /// throws.
@@ -114,19 +212,40 @@ final class MaterialFile {
       ('metallic', metallic),
       ('roughness', roughness),
       ('opacity', opacity),
+      ('alphaCutoff', alphaCutoff),
+      ('occlusionStrength', occlusionStrength),
     ])
-      if (!v.isFinite || v < 0 || v > 1) '"$name" is $v; it goes from 0 to 1.',
+      if (!v.isFinite || v < 0 || v > 1)
+        '"$name" is ${_shown(v)}; it goes from 0 to 1.',
     if (!emissionStrength.isFinite || emissionStrength < 0)
-      '"emissionStrength" is $emissionStrength; it cannot be below 0.',
+      '"emissionStrength" is ${_shown(emissionStrength)}; it cannot be below 0.',
     for (final (name, v) in [('tilingX', tilingX), ('tilingY', tilingY)])
-      if (!v.isFinite || v <= 0) '"$name" is $v; it must be above 0.',
+      if (!v.isFinite || v <= 0) '"$name" is ${_shown(v)}; it must be above 0.',
+    for (final (name, v) in [
+      ('offsetX', offsetX),
+      ('offsetY', offsetY),
+      ('rotation', rotation),
+    ])
+      if (!v.isFinite) '"$name" is ${_shown(v)}; it must be a number.',
+    if (opacity < 1 && alpha != MaterialAlpha.blend)
+      'Its opacity is ${_shown(opacity)}, which only counts when it blends '
+          '("alpha": "blend").',
     if (kind == MaterialKind.layered && layers.isEmpty)
       'A layered material blends layers, and this one has none.',
     if (layers.length > maxLayers)
       'It blends ${layers.length} layers; at most $maxLayers are drawn.',
     for (final layer in layers)
       if (!isMaterialPath(layer)) 'Layer "$layer" is not a $ending file.',
+    if (isVariant && !isMaterialPath(parent))
+      'Its parent "$parent" is not a $ending file.',
+    for (final key in overrides)
+      if (!keys.contains(key))
+        'It overrides "$key", which a material does not have.',
   ];
+
+  /// [v] as a person reads it, the same on every platform: `2`, not `2.0`.
+  static String _shown(double v) =>
+      v.isFinite && v == v.roundToDouble() ? '${v.toInt()}' : '$v';
 
   /// The format version [json] declares (1 when it declares none).
   static int versionOf(Map json) =>
@@ -138,7 +257,11 @@ final class MaterialFile {
   factory MaterialFile.fromJson(Map json) {
     final version = versionOf(json);
     if (version > formatVersion) {
-      throw UnsupportedFormatVersionException('material', version, formatVersion);
+      throw UnsupportedFormatVersionException(
+        'material',
+        version,
+        formatVersion,
+      );
     }
     return readingJson('Material', () => _fromJson(json));
   }
@@ -167,10 +290,23 @@ final class MaterialFile {
       for (final v in values) {
         if (v.name == name) return v;
       }
-      throw FormatException('"$key" is "$name", which is none of ${values.map((v) => v.name).join(', ')}.');
+      throw FormatException(
+        '"$key" is "$name", which is none of ${values.map((v) => v.name).join(', ')}.',
+      );
     }
 
-    final tiling = json['tiling'] as List?;
+    (double, double) pair(String key, double fallback) {
+      final list = json[key] as List?;
+      if (list == null) return (fallback, fallback);
+      if (list.length != 2) {
+        throw FormatException('"$key" holds two numbers, not ${list.length}.');
+      }
+      return ((list[0] as num).toDouble(), (list[1] as num).toDouble());
+    }
+
+    final (tilingX, tilingY) = pair('tiling', 1);
+    final (offsetX, offsetY) = pair('offset', 0);
+    final parent = text('parent');
     return MaterialFile(
       kind: named(MaterialKind.values, 'kind', MaterialKind.lit),
       color: (json['color'] as num?)?.toInt() ?? 0xFFFFFFFF,
@@ -178,7 +314,9 @@ final class MaterialFile {
       roughness: number('roughness', 0.75),
       emission: (json['emission'] as num?)?.toInt() ?? 0xFF000000,
       emissionStrength: number('emissionStrength', 1),
+      alpha: named(MaterialAlpha.values, 'alpha', MaterialAlpha.opaque),
       opacity: number('opacity', 1),
+      alphaCutoff: number('alphaCutoff', 0.5),
       unlit: json['unlit'] as bool? ?? false,
       doubleSided: json['doubleSided'] as bool? ?? false,
       colorMap: text('colorMap'),
@@ -187,48 +325,158 @@ final class MaterialFile {
       occlusionMap: text('occlusionMap'),
       emissionMap: text('emissionMap'),
       normalScale: number('normalScale', 1),
-      tilingX: tiling == null ? 1 : (tiling[0] as num).toDouble(),
-      tilingY: tiling == null ? 1 : (tiling[1] as num).toDouble(),
+      occlusionStrength: number('occlusionStrength', 1),
+      tilingX: tilingX,
+      tilingY: tilingY,
+      offsetX: offsetX,
+      offsetY: offsetY,
+      rotation: number('rotation', 0),
       uv: named(MaterialUv.values, 'uv', MaterialUv.natural),
-      layers: [for (final l in json['layers'] as List? ?? const []) l as String],
+      layers: [
+        for (final l in json['layers'] as List? ?? const []) l as String,
+      ],
+      parent: parent,
+      overrides: parent.isEmpty
+          ? const {}
+          : {
+              for (final k in keys)
+                if (json.containsKey(k)) k,
+            },
     );
   }
 
-  /// As saved: only what differs from the defaults, after the version.
+  /// Every key with its value, defaults included.
+  Map<String, dynamic> _all() => {
+    'kind': kind.name,
+    'color': color,
+    'metallic': metallic,
+    'roughness': roughness,
+    'emission': emission,
+    'emissionStrength': emissionStrength,
+    'alpha': alpha.name,
+    'opacity': opacity,
+    'alphaCutoff': alphaCutoff,
+    'unlit': unlit,
+    'doubleSided': doubleSided,
+    'colorMap': colorMap,
+    'metalRoughMap': metalRoughMap,
+    'normalMap': normalMap,
+    'occlusionMap': occlusionMap,
+    'emissionMap': emissionMap,
+    'normalScale': normalScale,
+    'occlusionStrength': occlusionStrength,
+    'tiling': [tilingX, tilingY],
+    'offset': [offsetX, offsetY],
+    'rotation': rotation,
+    'uv': uv.name,
+    'layers': [...layers],
+  };
+
+  /// As saved: the version, then only what differs from the defaults — or,
+  /// for a variant, its parent and every key it overrides.
   Map<String, dynamic> toJson() {
-    const d = MaterialFile();
+    final all = _all();
+    if (isVariant) {
+      return {
+        'formatVersion': formatVersion,
+        'parent': parent,
+        for (final k in keys)
+          if (overrides.contains(k)) k: all[k],
+      };
+    }
+    final defaults = const MaterialFile()._all();
     return {
       'formatVersion': formatVersion,
-      if (kind != d.kind) 'kind': kind.name,
-      if (color != d.color) 'color': color,
-      if (metallic != d.metallic) 'metallic': metallic,
-      if (roughness != d.roughness) 'roughness': roughness,
-      if (emission != d.emission) 'emission': emission,
-      if (emissionStrength != d.emissionStrength) 'emissionStrength': emissionStrength,
-      if (opacity != d.opacity) 'opacity': opacity,
-      if (unlit) 'unlit': true,
-      if (doubleSided) 'doubleSided': true,
-      if (colorMap.isNotEmpty) 'colorMap': colorMap,
-      if (metalRoughMap.isNotEmpty) 'metalRoughMap': metalRoughMap,
-      if (normalMap.isNotEmpty) 'normalMap': normalMap,
-      if (occlusionMap.isNotEmpty) 'occlusionMap': occlusionMap,
-      if (emissionMap.isNotEmpty) 'emissionMap': emissionMap,
-      if (normalScale != d.normalScale) 'normalScale': normalScale,
-      if (tilingX != 1 || tilingY != 1) 'tiling': [tilingX, tilingY],
-      if (uv != d.uv) 'uv': uv.name,
-      if (layers.isNotEmpty) 'layers': [...layers],
+      for (final k in keys)
+        if (jsonEncode(all[k]) != jsonEncode(defaults[k])) k: all[k],
     };
   }
 
   /// The file's text: indented JSON with a newline at the end.
-  String encode() => '${const JsonEncoder.withIndent('  ').convert(toJson())}\n';
+  String encode() =>
+      '${const JsonEncoder.withIndent('  ').convert(toJson())}\n';
 
-  /// Every map it uses, and the layers' files.
+  /// Every file it uses: its maps, the layers' files and its parent.
   List<String> get paths => [
-    for (final p in [colorMap, metalRoughMap, normalMap, occlusionMap, emissionMap])
+    for (final p in [
+      colorMap,
+      metalRoughMap,
+      normalMap,
+      occlusionMap,
+      emissionMap,
+    ])
       if (p.isNotEmpty) p,
     ...layers,
+    if (isVariant) parent,
   ];
+
+  /// This variant drawn over [base], its parent already resolved: [base]
+  /// with this file's [overrides] laid on top. Not a variant any more.
+  MaterialFile resolve(MaterialFile base) {
+    if (!isVariant) return this;
+    final mine = _all();
+    final merged = {...base._all(), for (final k in overrides) k: mine[k]};
+    return MaterialFile._fromJson(merged);
+  }
+
+  /// This material with [values] (by key, from [animatableKeys], shaped as
+  /// a file saves them: `color` an ARGB number, `tiling` `[x, y]` — or one
+  /// of a pair's numbers alone, `tiling#0`) laid on top: what an entity's
+  /// overrides draw. A key it does not know, or a
+  /// value of the wrong type, is left out.
+  MaterialFile withValues(Map<String, Object?> values) {
+    if (values.isEmpty) return this;
+    final merged = _all();
+    for (final MapEntry(:key, :value) in values.entries) {
+      // One number of a pair on its own (as a timeline keys it):
+      // `tiling#0`.
+      final hash = key.indexOf('#');
+      if (hash >= 0 && value is num) {
+        final pair = key.substring(0, hash);
+        final i = int.tryParse(key.substring(hash + 1));
+        if ((pair == 'tiling' || pair == 'offset') && (i == 0 || i == 1)) {
+          final now = [...(merged[pair] as List)];
+          now[i!] = value.toDouble();
+          merged[pair] = now;
+        }
+        continue;
+      }
+      if (!animatableKeys.contains(key) || value == null) continue;
+      final fits = switch (key) {
+        'color' || 'emission' => value is num,
+        'tiling' || 'offset' =>
+          value is List && value.length == 2 && value.every((v) => v is num),
+        _ => value is num,
+      };
+      if (fits) merged[key] = value;
+    }
+    return MaterialFile._fromJson(
+      merged,
+    ).copyWith(parent: parent, overrides: overrides);
+  }
+
+  /// [edited] keeping, as a variant, every key it changed as an override.
+  ///
+  /// [edited] is a [copyWith] of [shown] — what was on screen: this variant
+  /// resolved over its parents, so a value set equal to this file's own
+  /// default still counts — or of this file when [shown] is null.
+  MaterialFile withEdit(MaterialFile edited, {MaterialFile? shown}) {
+    if (!isVariant) return edited;
+    final before = (shown ?? this)._all();
+    final after = edited._all();
+    return edited.copyWith(
+      parent: parent,
+      overrides: {
+        ...overrides,
+        for (final k in keys)
+          if (jsonEncode(before[k]) != jsonEncode(after[k])) k,
+      },
+    );
+  }
+
+  /// This variant without its own [key]: the parent's value shows again.
+  MaterialFile withoutOverride(String key) =>
+      copyWith(overrides: {...overrides}..remove(key));
 
   MaterialFile copyWith({
     MaterialKind? kind,
@@ -237,7 +485,9 @@ final class MaterialFile {
     double? roughness,
     int? emission,
     double? emissionStrength,
+    MaterialAlpha? alpha,
     double? opacity,
+    double? alphaCutoff,
     bool? unlit,
     bool? doubleSided,
     String? colorMap,
@@ -246,10 +496,16 @@ final class MaterialFile {
     String? occlusionMap,
     String? emissionMap,
     double? normalScale,
+    double? occlusionStrength,
     double? tilingX,
     double? tilingY,
+    double? offsetX,
+    double? offsetY,
+    double? rotation,
     MaterialUv? uv,
     List<String>? layers,
+    String? parent,
+    Set<String>? overrides,
   }) => MaterialFile(
     kind: kind ?? this.kind,
     color: color ?? this.color,
@@ -257,7 +513,9 @@ final class MaterialFile {
     roughness: roughness ?? this.roughness,
     emission: emission ?? this.emission,
     emissionStrength: emissionStrength ?? this.emissionStrength,
+    alpha: alpha ?? this.alpha,
     opacity: opacity ?? this.opacity,
+    alphaCutoff: alphaCutoff ?? this.alphaCutoff,
     unlit: unlit ?? this.unlit,
     doubleSided: doubleSided ?? this.doubleSided,
     colorMap: colorMap ?? this.colorMap,
@@ -266,15 +524,22 @@ final class MaterialFile {
     occlusionMap: occlusionMap ?? this.occlusionMap,
     emissionMap: emissionMap ?? this.emissionMap,
     normalScale: normalScale ?? this.normalScale,
+    occlusionStrength: occlusionStrength ?? this.occlusionStrength,
     tilingX: tilingX ?? this.tilingX,
     tilingY: tilingY ?? this.tilingY,
+    offsetX: offsetX ?? this.offsetX,
+    offsetY: offsetY ?? this.offsetY,
+    rotation: rotation ?? this.rotation,
     uv: uv ?? this.uv,
     layers: layers ?? this.layers,
+    parent: parent ?? this.parent,
+    overrides: overrides ?? this.overrides,
   );
 
   @override
   bool operator ==(Object other) =>
-      other is MaterialFile && jsonEncode(other.toJson()) == jsonEncode(toJson());
+      other is MaterialFile &&
+      jsonEncode(other.toJson()) == jsonEncode(toJson());
 
   @override
   int get hashCode => jsonEncode(toJson()).hashCode;
