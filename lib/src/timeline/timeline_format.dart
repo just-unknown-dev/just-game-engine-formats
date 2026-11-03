@@ -2,6 +2,7 @@
 library;
 
 import '../scene/migration_hooks.dart';
+import '../scene/scene_migrations.dart';
 import '../foundation/json_reading.dart';
 import '../foundation/unsupported_format_version.dart';
 
@@ -31,10 +32,13 @@ typedef TrackMigration =
 /// a `TimelinePlayerComponent` keeps inside a scene.
 abstract final class TimelineFormat {
   /// The version this engine writes.
-  static const int current = 2;
+  static const int current = 3;
 
   /// Every step, in order.
-  static const List<TimelineMigration> chain = [TimelineV1ToV2()];
+  static const List<TimelineMigration> chain = [
+    TimelineV1ToV2(),
+    TimelineV2ToV3(),
+  ];
 
   /// The version [json] says it is — 1 when it says nothing, as the first
   /// files did not. Throws a [FormatException] when `formatVersion` is not
@@ -148,5 +152,28 @@ class TimelineV1ToV2 extends TimelineMigration {
       return null;
     }
     return track;
+  }
+}
+
+/// v2 → v3: a track keys a renamed component under its new name — the
+/// engine's renames of scene v11 ([V10ToV11.renames]) and a package's own
+/// ([MigrationHooks.renamedTypes]).
+class TimelineV2ToV3 extends TimelineMigration {
+  /// The step; it has no settings, and [TimelineFormat.chain] holds it.
+  const TimelineV2ToV3();
+
+  @override
+  int get from => 2;
+
+  @override
+  Map<String, dynamic> apply(Map<String, dynamic> json, MigrationRun run) {
+    final names = {...V10ToV11.renames, ...run.hooks.renamedTypes};
+    final tracks = json['tracks'];
+    if (tracks is! List) return json;
+    for (final track in tracks.whereType<Map>()) {
+      final renamed = names[track['component']];
+      if (renamed != null) track['component'] = renamed;
+    }
+    return json;
   }
 }

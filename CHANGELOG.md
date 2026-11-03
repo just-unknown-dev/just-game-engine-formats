@@ -1,3 +1,9 @@
+## Unreleased
+
+- **Scene format 11** (`V10ToV11`): every component's name ends in `Component`, tagged `2D` or `3D` when it has both versions; `V10ToV11.renames` lists the engine's, old name → new. The step renames each component's `type` and the types a prefab instance names (`overrides`, `addedComponents`, `removedComponents`). A package renames its own with `MigrationHooks.renamedTypes`.
+- **Timeline format 3** (`TimelineV2ToV3`): a track keys a renamed component by its new name.
+- `PrefabFile.migrated` also brings what the file's instances of other prefabs change up to date, not only its components.
+
 ## 0.2.0
 
 - **Scene format 10** (`V9ToV10`, a step that changes nothing): a scene entry may place a prefab.

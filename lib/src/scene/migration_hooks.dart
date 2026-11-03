@@ -34,6 +34,7 @@ final class MigrationHooks {
   final Map<int, Map<String, FieldMigration>> _perType = {};
   final Map<String, (String, String, String)> _targetPairs = {};
   final List<TrackMigration> _perTrack = [];
+  final Map<String, String> _renamedTypes = {};
 
   /// v0 → v1: per component type, a rewrite of the component (already
   /// `{type, fields}`) — run instead of the engine's own rule for that type.
@@ -41,7 +42,7 @@ final class MigrationHooks {
       _frozen ? const {} : _v0Components;
 
   /// Entity-level rules for the step from version [from] to [from] + 1
-  /// (1 to the last step's, 9 today): one component becoming several, or
+  /// (1 to the last step's, 10 today): one component becoming several, or
   /// moving to another entity. Run after the engine's own. Throws a
   /// [RangeError] for a step that takes none.
   List<EntityMigration> perEntity(int from) {
@@ -50,7 +51,7 @@ final class MigrationHooks {
   }
 
   /// Per component type, a rewrite of its `fields` for the step from [from]
-  /// (5 to the last step's, 9 today), run after the engine's own. Throws a
+  /// (5 to the last step's, 10 today), run after the engine's own. Throws a
   /// [RangeError] for a step that takes none.
   Map<String, FieldMigration> perType(int from) {
     RangeError.checkValueInInterval(from, 5, _lastStep, 'from');
@@ -67,6 +68,11 @@ final class MigrationHooks {
 
   /// Timeline v1 → v2: track-level rules, run after the engine's own.
   List<TrackMigration> get perTrack => _frozen ? const [] : _perTrack;
+
+  /// Scene v10 → v11 and timeline v2 → v3: a package's own renamed
+  /// component types, old name → new, renamed with the engine's
+  /// ([V10ToV11.renames]).
+  Map<String, String> get renamedTypes => _frozen ? const {} : _renamedTypes;
 }
 
 /// Something one migration step noticed that a person may want to know.

@@ -50,7 +50,7 @@ void main() {
     final body = (out['entities'] as List).single['components'] as List;
     expect(
       [for (final c in body) c['type']],
-      ['RigidBody2D', 'Collider2D', 'FixedJoint2D'],
+      ['RigidBody2DComponent', 'Collider2DComponent', 'FixedJoint2DComponent'],
     );
   });
 

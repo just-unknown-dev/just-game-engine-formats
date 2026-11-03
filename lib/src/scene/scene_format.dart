@@ -21,7 +21,7 @@ export '../foundation/unsupported_format_version.dart';
 /// is written in the current format the next time it is saved.
 abstract final class SceneFormat {
   /// The version this engine writes.
-  static const int current = 10;
+  static const int current = 11;
 
   /// The version [json] declares; 0 when it declares none. Throws a
   /// [FormatException] when `version` is not a whole number from 0 up.

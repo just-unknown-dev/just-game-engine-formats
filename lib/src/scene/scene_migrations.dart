@@ -1413,9 +1413,125 @@ class V9ToV10 extends SceneMigration {
   }
 }
 
+/// v10 → v11: every component's name ends in `Component`, and one with
+/// separate 2-D and 3-D versions says which (`RigidBody2D` is
+/// `RigidBody2DComponent`, the 3-D `LightComponent` is `Light3DComponent`,
+/// the 2-D `CircleComponent` is `Circle2DComponent`); [renames] lists them.
+///
+/// Renames each component's `type`, and the types a prefab instance names:
+/// the component of each field it changes (`overrides`), the components it
+/// adds (`addedComponents`) and removes (`removedComponents`). A package
+/// renames its own with [MigrationHooks.renamedTypes]. A package's rules for
+/// v10 run here too: [MigrationHooks.perType] by the v10 name, then
+/// [MigrationHooks.perEntity] on the renamed entity.
+class V10ToV11 extends SceneMigration {
+  /// The v10 → v11 step: see the class comment.
+  const V10ToV11();
+
+  @override
+  int get from => 10;
+
+  /// The engine's renamed component types: v10 name → v11 name.
+  static const Map<String, String> renames = {
+    'RigidBody2D': 'RigidBody2DComponent',
+    'Collider2D': 'Collider2DComponent',
+    'CharacterBody2D': 'CharacterBody2DComponent',
+    'DistanceJoint2D': 'DistanceJoint2DComponent',
+    'FixedJoint2D': 'FixedJoint2DComponent',
+    'SliderJoint2D': 'SliderJoint2DComponent',
+    'WheelJoint2D': 'WheelJoint2DComponent',
+    'RigidBody3D': 'RigidBody3DComponent',
+    'Collider3D': 'Collider3DComponent',
+    'CharacterBody3D': 'CharacterBody3DComponent',
+    'DistanceJoint3D': 'DistanceJoint3DComponent',
+    'FixedJoint3D': 'FixedJoint3DComponent',
+    'HingeJoint3D': 'HingeJoint3DComponent',
+    'PointJoint3D': 'PointJoint3DComponent',
+    'SixDofJoint3D': 'SixDofJoint3DComponent',
+    'SliderJoint3D': 'SliderJoint3DComponent',
+    'CameraCollision3D': 'CameraCollision3DComponent',
+    'Light2D': 'Light2DComponent',
+    'LightComponent': 'Light3DComponent',
+    'Lighting2D': 'Lighting2DComponent',
+    'ShadowCaster2D': 'ShadowCaster2DComponent',
+    'Material2D': 'Material2DComponent',
+    'ScreenMaterial': 'ScreenMaterialComponent',
+    'MaterialOverrides3D': 'MaterialOverrides3DComponent',
+    'CapsuleComponent': 'Capsule2DComponent',
+    'CircleComponent': 'Circle2DComponent',
+    'LineComponent': 'Line2DComponent',
+    'PolygonComponent': 'Polygon2DComponent',
+    'RectangleComponent': 'Rectangle2DComponent',
+    'Arch3D': 'Arch3DComponent',
+    'Capsule3D': 'Capsule3DComponent',
+    'Cone3D': 'Cone3DComponent',
+    'Cube3D': 'Cube3DComponent',
+    'Cylinder3D': 'Cylinder3DComponent',
+    'Plane3D': 'Plane3DComponent',
+    'Polygon3D': 'Polygon3DComponent',
+    'Ramp3D': 'Ramp3DComponent',
+    'Sphere3D': 'Sphere3DComponent',
+    'Stairs3D': 'Stairs3DComponent',
+    'Torus3D': 'Torus3DComponent',
+  };
+
+  @override
+  Map<String, dynamic> apply(Map<String, dynamic> json, MigrationRun run) {
+    final names = {...renames, ...run.hooks.renamedTypes};
+    final perType = run.hooks.perType(from);
+    final list = json['entities'];
+    if (list is! List) return json;
+    for (final entity in list.whereType<Map<String, dynamic>>()) {
+      final components = entity['components'];
+      if (components is List) {
+        for (final c in components.whereType<Map>()) {
+          if (c['fields'] is Map<String, dynamic>) {
+            perType[c['type']]?.call(c['fields'] as Map<String, dynamic>);
+          }
+          _rename(c, 'type', names);
+        }
+      }
+      final prefab = entity['prefab'];
+      if (prefab is Map) renameInPrefab(prefab, names);
+      for (final migrate in run.hooks.perEntity(from)) {
+        migrate(entity, json);
+      }
+    }
+    return json;
+  }
+
+  /// Renames, in place, the component types a prefab instance's [block]
+  /// names, by [names] (old → new).
+  static void renameInPrefab(Map block, Map<String, String> names) {
+    for (final o
+        in (block['overrides'] as List? ?? const []).whereType<Map>()) {
+      _rename(o, 'component', names);
+    }
+    final added = block['addedComponents'] as List? ?? const [];
+    for (final a in added.whereType<Map>()) {
+      final component = a['component'];
+      if (component is Map) _rename(component, 'type', names);
+    }
+    final removed = block['removedComponents'] as List? ?? const [];
+    for (final r in removed.whereType<Map>()) {
+      final types = r['types'];
+      if (types is List) {
+        for (var i = 0; i < types.length; i++) {
+          types[i] = names[types[i]] ?? types[i];
+        }
+      }
+    }
+  }
+
+  static void _rename(Map map, String key, Map<String, String> names) {
+    final renamed = names[map[key]];
+    if (renamed != null) map[key] = renamed;
+  }
+}
+
 /// Every migration, in order.
 abstract final class SceneMigrations {
-  /// v0 → v1 through v9 → v10, in order. `SceneFormat.migrate` runs each
+  /// v0 → v1 through v10 → v11, in order. `SceneFormat.migrate` runs each
   /// step whose [SceneMigration.from] is the scene's version at that point,
   /// on a deep copy, and bumps `version` after it.
   static const List<SceneMigration> chain = [
@@ -1429,5 +1545,6 @@ abstract final class SceneMigrations {
     V7ToV8(),
     V8ToV9(),
     V9ToV10(),
+    V10ToV11(),
   ];
 }

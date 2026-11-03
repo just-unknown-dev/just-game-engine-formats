@@ -136,25 +136,24 @@ final class PrefabFile {
   /// The file's text: indented JSON with a newline at the end.
   String encode() => '${const JsonEncoder.withIndent('  ').convert(toJson())}\n';
 
-  /// This prefab with its components brought up to the current scene
-  /// format, by [migrate] (the scene migrations, run over its entities as
-  /// a scene's); itself when it is current.
+  /// This prefab with its components, and what its instances of other
+  /// prefabs change, brought up to the current scene format by [migrate]
+  /// (the scene migrations, run over its entities as a scene's); itself
+  /// when it is current.
   PrefabFile migrated(Map<String, dynamic> Function(Map<String, dynamic> scene) migrate) {
     if (sceneFormat >= SceneFormat.current) return this;
     final scene = migrate({
       'version': sceneFormat,
       'entities': [
-        for (final e in entities) {'name': e.name, 'components': e.components},
+        for (final e in entities)
+          {'name': e.name, 'components': e.components, if (e.prefab != null) 'prefab': e.prefab!.toJson()},
       ],
     });
     final moved = scene['entities'] as List;
     return PrefabFile(
       name: name,
       entities: [
-        for (var i = 0; i < entities.length; i++)
-          entities[i].withComponents([
-            for (final c in (moved[i] as Map)['components'] as List? ?? const []) jsonCopy(c as Map),
-          ]),
+        for (var i = 0; i < entities.length; i++) entities[i]._migratedTo(moved[i] as Map),
       ],
     );
   }
@@ -223,6 +222,20 @@ final class PrefabEntity {
     components: components,
     prefab: prefab,
   );
+
+  /// This entity with the components and the instance block of [moved], its
+  /// migrated JSON.
+  PrefabEntity _migratedTo(Map moved) {
+    final block = moved['prefab'];
+    return PrefabEntity(
+      id: id,
+      name: name,
+      parent: parent,
+      enabled: enabled,
+      components: [for (final c in moved['components'] as List? ?? const []) jsonCopy(c as Map)],
+      prefab: block is Map ? PrefabInstance.fromJson(block) : prefab,
+    );
+  }
 }
 
 /// One field of a component changed in an instance: on the entity at

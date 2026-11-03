@@ -14,7 +14,7 @@ Map<String, dynamic> _transform(double x) => {
 };
 
 Map<String, dynamic> _light(double range) => {
-  'type': 'LightComponent',
+  'type': 'Light3DComponent',
   'fields': {'range': range},
 };
 
@@ -127,7 +127,7 @@ void main() {
           overrides: const [
             PrefabOverride(
               target: 'b7',
-              component: 'LightComponent',
+              component: 'Light3DComponent',
               field: 'range',
               value: 9,
             ),
@@ -139,7 +139,7 @@ void main() {
             ),
             PrefabOverride(
               target: 'gone',
-              component: 'LightComponent',
+              component: 'Light3DComponent',
               field: 'range',
               value: 1,
             ),
@@ -162,7 +162,7 @@ void main() {
       )!;
       final byPath = {for (final n in nodes) n.path: n};
       expect(
-        (byPath['b7']!.componentOf('LightComponent')!['fields']
+        (byPath['b7']!.componentOf('Light3DComponent')!['fields']
             as Map)['range'],
         9,
       );
@@ -275,7 +275,7 @@ void main() {
       overrides: const [
         PrefabOverride(
           target: 'b7',
-          component: 'LightComponent',
+          component: 'Light3DComponent',
           field: 'range',
           value: 9,
         ),
@@ -334,7 +334,7 @@ void main() {
             overrides: const [
               PrefabOverride(
                 target: 'b7',
-                component: 'LightComponent',
+                component: 'Light3DComponent',
                 field: 'range',
                 value: 9,
               ),
@@ -446,8 +446,8 @@ void main() {
     );
   });
 
-  test('scenes are at v10; a v9 one migrates as it was', () {
-    expect(SceneFormat.current, 10);
+  test('scenes are at v11; a v9 one migrates as it was', () {
+    expect(SceneFormat.current, 11);
     final migrated = SceneFormat.migrate({
       'version': 9,
       'entities': [
@@ -457,7 +457,7 @@ void main() {
         },
       ],
     });
-    expect(migrated['version'], 10);
+    expect(migrated['version'], 11);
     expect((migrated['entities'] as List).single['components'], [
       _transform(1),
     ]);
