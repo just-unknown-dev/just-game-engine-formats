@@ -3,7 +3,7 @@
 library;
 
 import 'material_2d_file.dart';
-import 'material_file.dart';
+import 'material_3d_file.dart';
 
 /// A material file with every parent laid under it, and what went wrong on
 /// the way.
@@ -29,10 +29,10 @@ abstract final class MaterialChain {
 
   /// [path]'s material with its parents resolved. [read] gives a file by
   /// path, or null when it is missing or unreadable.
-  static ResolvedMaterial<MaterialFile> resolve3D(
+  static ResolvedMaterial<Material3DFile> resolve3D(
     String path,
-    MaterialFile? Function(String path) read,
-  ) => _resolve<MaterialFile>(
+    Material3DFile? Function(String path) read,
+  ) => _resolve<Material3DFile>(
     path,
     read,
     parentOf: (f) => f.parent,

@@ -6,7 +6,7 @@ import 'package:test/test.dart';
 
 void main() {
   test('a default material is just its version', () {
-    expect(const Material2DFile().toJson(), {'formatVersion': 1});
+    expect(const Material2DFile().toJson(), {'formatVersion': 2});
     expect(Material2DFile.parse('{}'), const Material2DFile());
     expect(const Material2DFile().onEffects, isEmpty);
   });
@@ -15,7 +15,7 @@ void main() {
     final file = const Material2DFile()
         .withEffect('outline', true)
         .withValue('outline.width', 2.0)
-        .withValue('outline.colour', 0xFF000000) // the effect's own
+        .withValue('outline.color', 0xFF000000) // the effect's own
         .withEffect('flash', true)
         .withEffect('wave', true)
         .withValue('wave.direction', 'vertical')
@@ -50,7 +50,7 @@ void main() {
     final back = Material2DFile.parse(file.encode());
     expect(back, file);
     expect(back.number('outline.width'), 2);
-    expect(back.colour('outline.colour'), 0xFF000000);
+    expect(back.color('outline.color'), 0xFF000000);
     expect(back.number('flash.amount'), 0, reason: "the effect's own");
     expect(back.text('wave.direction'), 'vertical');
     expect(back.pair('dropShadow.offset'), (4.0, 6.0));
@@ -85,7 +85,7 @@ void main() {
         .withEffect('glow', true)
         .withValue('glow.radius', 9.0)
         .withEffect('glow', false);
-    expect(file.toJson(), {'formatVersion': 1});
+    expect(file.toJson(), {'formatVersion': 2});
     expect(file.isOn('glow'), isFalse);
   });
 
@@ -94,7 +94,7 @@ void main() {
       kind: Material2DKind.screen,
     ).withEffect('vignette', true);
     expect(file.toJson(), {
-      'formatVersion': 1,
+      'formatVersion': 2,
       'kind': 'screen',
       'vignette': <String, Object>{},
     });
@@ -118,7 +118,7 @@ void main() {
     refused('{"sparkle": {}}', '"sparkle" is no 2-D material effect');
     refused('{"outline": {"thickness": 2}}', 'Outline has no "thickness"');
     refused('{"outline": {"width": "wide"}}', 'should be a number');
-    refused('{"outline": {"colour": -1}}', 'should be a colour');
+    refused('{"outline": {"color": -1}}', 'should be a colour');
     refused('{"outline": 3}', 'or false');
     refused(
       '{"wave": {"direction": "diagonal"}}',
@@ -127,7 +127,7 @@ void main() {
     refused('{"dropShadow": {"offset": [1]}}', 'two numbers');
     refused('{"gradientMap": {"stops": [[0, 1, 2]]}}', 'rows of 2');
     expect(
-      () => Material2DFile.parse('{"formatVersion": 2}'),
+      () => Material2DFile.parse('{"formatVersion": 3}'),
       throwsA(isA<UnsupportedFormatVersionException>()),
     );
   });
@@ -163,12 +163,12 @@ void main() {
 
   group('a variant', () {
     final parent = Material2DFile.parse(
-      '{"outline": {"width": 2}, "flash": {}, "tint": {"colour": 4286611584}}',
+      '{"outline": {"width": 2}, "flash": {}, "tint": {"color": 4286611584}}',
     );
 
     test('inherits what it does not mention, turns off what it says false', () {
       final variant = Material2DFile.parse(
-        '{"parent": "hero.material2d.json", "outline": {"colour": 4294901760}, "flash": false, "glow": {}}',
+        '{"parent": "hero.material2d.json", "outline": {"color": 4294901760}, "flash": false, "glow": {}}',
       );
       expect(variant.isVariant, isTrue);
       expect(variant.toJson()['flash'], false);
@@ -177,7 +177,7 @@ void main() {
       expect(resolved.isVariant, isFalse);
       expect(resolved.onEffects.map((e) => e.id), ['tint', 'outline', 'glow']);
       expect(resolved.number('outline.width'), 2, reason: "the parent's");
-      expect(resolved.colour('outline.colour'), 0xFFFF0000, reason: 'its own');
+      expect(resolved.color('outline.color'), 0xFFFF0000, reason: 'its own');
       expect(variant.paths, ['hero.material2d.json']);
     });
 
@@ -205,6 +205,30 @@ void main() {
         contains('not a .material2d.json'),
       ]);
     });
+  });
+
+  test('a format 1 file said colour: it reads as color, and writes 2', () {
+    final file = Material2DFile.parse(
+      '{"formatVersion": 1, "tint": {"colour": 4286611584}, '
+      '"dissolve": {"edgeColour": 4294901760}}',
+    );
+    expect(file.color('tint.color'), 4286611584);
+    expect(file.color('dissolve.edgeColor'), 4294901760);
+    final json = file.toJson();
+    expect(json['formatVersion'], 2);
+    expect(json['tint'], {'color': 4286611584});
+    expect(json['dissolve'], {'edgeColor': 4294901760});
+    expect(
+      () => Material2DFile.parse('{"formatVersion": 2, "tint": {"colour": 1}}'),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          contains('Tint has no "colour"'),
+        ),
+      ),
+      reason: 'format 2 knows only color',
+    );
   });
 
   test('effects and their values are found by key', () {
@@ -236,7 +260,7 @@ void main() {
       isFalse,
     );
     expect(
-      MaterialFile.isMaterialPath('assets/fx/hero.material2d.json'),
+      Material3DFile.isMaterialPath('assets/fx/hero.material2d.json'),
       isFalse,
     );
   });

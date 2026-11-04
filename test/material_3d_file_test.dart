@@ -6,16 +6,16 @@ import 'package:test/test.dart';
 
 void main() {
   test('a default material is just its version', () {
-    expect(const MaterialFile().toJson(), {'formatVersion': 1});
+    expect(const Material3DFile().toJson(), {'formatVersion': 1});
     expect(
-      MaterialFile.parse('{}'),
-      const MaterialFile(),
+      Material3DFile.parse('{}'),
+      const Material3DFile(),
       reason: 'no version reads as 1',
     );
   });
 
   test('written and read back the same', () {
-    const file = MaterialFile(
+    const file = Material3DFile(
       color: 0xFF336699,
       metallic: 1,
       roughness: 0.3,
@@ -28,9 +28,9 @@ void main() {
       normalMap: 'assets/textures/bricks_n.png',
       tilingX: 2,
       tilingY: 3,
-      uv: MaterialUv.world,
+      uv: Material3DUv.world,
     );
-    final back = MaterialFile.parse(file.encode());
+    final back = Material3DFile.parse(file.encode());
     expect(back, file);
     expect(back.toJson()['tiling'], [2, 3]);
     expect(file.paths, [
@@ -41,22 +41,22 @@ void main() {
   });
 
   test('a layered one names its layers', () {
-    const file = MaterialFile(
-      kind: MaterialKind.layered,
+    const file = Material3DFile(
+      kind: Material3DKind.layered,
       layers: [
         'assets/materials/grass.material.json',
         'assets/materials/rock.material.json',
       ],
     );
-    expect(MaterialFile.parse(file.encode()).layers, file.layers);
+    expect(Material3DFile.parse(file.encode()).layers, file.layers);
     expect(file.validate(), isEmpty);
   });
 
   test('what is wrong, said plainly', () {
-    const file = MaterialFile(
+    const file = Material3DFile(
       roughness: 2,
       tilingX: 0,
-      kind: MaterialKind.layered,
+      kind: Material3DKind.layered,
       layers: [
         'a.png',
         'b.material.json',
@@ -70,31 +70,31 @@ void main() {
     expect(problems.first, contains('"roughness" is 2;'));
     expect(problems, contains(contains('at most 4')));
     expect(problems, contains(contains('"a.png" is not a .material.json')));
-    expect(const MaterialFile(kind: MaterialKind.layered).validate(), [
+    expect(const Material3DFile(kind: Material3DKind.layered).validate(), [
       contains('has none'),
     ]);
   });
 
   test('broken or newer files are refused, not misread', () {
-    expect(() => MaterialFile.parse('not json'), throwsFormatException);
-    expect(() => MaterialFile.parse('[1]'), throwsFormatException);
+    expect(() => Material3DFile.parse('not json'), throwsFormatException);
+    expect(() => Material3DFile.parse('[1]'), throwsFormatException);
     expect(
-      () => MaterialFile.parse('{"kind": "glass"}'),
+      () => Material3DFile.parse('{"kind": "glass"}'),
       throwsFormatException,
     );
     expect(
-      () => MaterialFile.parse('{"roughness": "very"}'),
+      () => Material3DFile.parse('{"roughness": "very"}'),
       throwsFormatException,
     );
     expect(
-      () => MaterialFile.parse('{"formatVersion": 2}'),
+      () => Material3DFile.parse('{"formatVersion": 2}'),
       throwsA(isA<UnsupportedFormatVersionException>()),
     );
   });
 
   test('transparency, occlusion and moving the maps', () {
-    const file = MaterialFile(
-      alpha: MaterialAlpha.cutout,
+    const file = Material3DFile(
+      alpha: Material3DAlpha.cutout,
       alphaCutoff: 0.3,
       occlusionStrength: 0.6,
       offsetX: 0.25,
@@ -105,26 +105,36 @@ void main() {
     expect(json['alpha'], 'cutout');
     expect(json['offset'], [0.25, -0.5]);
     expect(json['rotation'], 45);
-    expect(MaterialFile.parse(file.encode()), file);
+    expect(Material3DFile.parse(file.encode()), file);
     expect(file.validate(), isEmpty);
-    expect(const MaterialFile(opacity: 0.5).validate(), [
+    expect(const Material3DFile(opacity: 0.5).validate(), [
       contains('only counts when it blends'),
     ]);
     expect(
-      const MaterialFile(alpha: MaterialAlpha.blend, opacity: 0.5).validate(),
+      const Material3DFile(
+        alpha: Material3DAlpha.blend,
+        opacity: 0.5,
+      ).validate(),
       isEmpty,
     );
-    expect(const MaterialFile(alphaCutoff: 2).validate(), [
+    expect(const Material3DFile(alphaCutoff: 2).validate(), [
       contains('"alphaCutoff" is 2;'),
     ]);
-    expect(() => MaterialFile.parse('{"offset": [1]}'), throwsFormatException);
+    expect(
+      () => Material3DFile.parse('{"offset": [1]}'),
+      throwsFormatException,
+    );
   });
 
   group('a variant', () {
-    const parent = MaterialFile(color: 0xFF336699, roughness: 0.2, metallic: 1);
+    const parent = Material3DFile(
+      color: 0xFF336699,
+      roughness: 0.2,
+      metallic: 1,
+    );
 
     test('keeps only what it overrides, even a default', () {
-      final variant = MaterialFile.parse(
+      final variant = Material3DFile.parse(
         '{"parent": "assets/materials/rock.material.json", "color": 4278255360, "roughness": 0.75}',
       );
       expect(variant.isVariant, isTrue);
@@ -135,12 +145,12 @@ void main() {
         'color': 4278255360,
         'roughness': 0.75,
       });
-      expect(MaterialFile.parse(variant.encode()), variant);
+      expect(Material3DFile.parse(variant.encode()), variant);
       expect(variant.paths, ['assets/materials/rock.material.json']);
     });
 
     test('is its parent with its own keys on top', () {
-      final variant = MaterialFile.parse(
+      final variant = Material3DFile.parse(
         '{"parent": "rock.material.json", "color": 4278255360, "roughness": 0.75}',
       );
       final resolved = variant.resolve(parent);
@@ -149,14 +159,14 @@ void main() {
       expect(resolved.roughness, 0.75, reason: 'overridden with the default');
       expect(resolved.metallic, 1, reason: "the parent's");
       expect(
-        const MaterialFile(color: 1).resolve(parent).color,
+        const Material3DFile(color: 1).resolve(parent).color,
         1,
         reason: 'not a variant: as it is',
       );
     });
 
     test('an edit becomes an override; reverting one shows the parent', () {
-      final variant = MaterialFile.parse('{"parent": "rock.material.json"}');
+      final variant = Material3DFile.parse('{"parent": "rock.material.json"}');
       final edited = variant.withEdit(
         variant.copyWith(metallic: 0.5, tilingX: 4),
       );
@@ -166,9 +176,9 @@ void main() {
       expect(reverted.resolve(parent).metallic, 1);
       expect(reverted.overrides, {'tiling'});
       expect(
-        const MaterialFile(
+        const Material3DFile(
           color: 2,
-        ).withEdit(const MaterialFile(color: 3)).overrides,
+        ).withEdit(const Material3DFile(color: 3)).overrides,
         isEmpty,
         reason: 'not a variant: nothing to override',
       );
@@ -177,7 +187,9 @@ void main() {
     test(
       'an edit of what is shown keeps even a value equal to the default',
       () {
-        final variant = MaterialFile.parse('{"parent": "rock.material.json"}');
+        final variant = Material3DFile.parse(
+          '{"parent": "rock.material.json"}',
+        );
         final shown = variant.resolve(parent);
         // The parent is fully metal; the file's own default is 0.
         final edited = variant.withEdit(
@@ -188,7 +200,7 @@ void main() {
         expect(edited.overrides, {'metallic'});
         expect(edited.resolve(parent).metallic, 0);
         expect(
-          MaterialFile.parse(edited.encode()).resolve(parent).metallic,
+          Material3DFile.parse(edited.encode()).resolve(parent).metallic,
           0,
           reason: 'saved as its own',
         );
@@ -196,7 +208,7 @@ void main() {
     );
 
     test('checks its parent and keys', () {
-      const bad = MaterialFile(parent: 'rock.png', overrides: {'colour'});
+      const bad = Material3DFile(parent: 'rock.png', overrides: {'colour'});
       expect(bad.validate(), [
         contains('"rock.png" is not a .material.json'),
         contains('"colour"'),
@@ -205,7 +217,7 @@ void main() {
   });
 
   test("an entity's values laid on top, only the ones a game may change", () {
-    const file = MaterialFile(
+    const file = Material3DFile(
       color: 0xFF336699,
       colorMap: 'assets/textures/a.png',
     );
@@ -230,16 +242,19 @@ void main() {
     });
     expect((part.tilingX, part.tilingY, part.offsetX), (1.0, 5.0, 0.5));
     expect(
-      MaterialFile.animatableKeys.every(MaterialFile.keys.contains),
+      Material3DFile.animatableKeys.every(Material3DFile.keys.contains),
       isTrue,
     );
   });
 
   test('knows its files by their ending', () {
     expect(
-      MaterialFile.isMaterialPath('assets/materials/Stone.MATERIAL.json'),
+      Material3DFile.isMaterialPath('assets/materials/Stone.MATERIAL.json'),
       isTrue,
     );
-    expect(MaterialFile.isMaterialPath('assets/materials/stone.json'), isFalse);
+    expect(
+      Material3DFile.isMaterialPath('assets/materials/stone.json'),
+      isFalse,
+    );
   });
 }

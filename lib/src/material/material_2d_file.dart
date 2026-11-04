@@ -17,8 +17,8 @@ export 'material_2d_effects.dart';
 ///
 /// ```json
 /// {
-///   "formatVersion": 1,
-///   "outline": {"colour": 4278190080, "width": 2},
+///   "formatVersion": 2,
+///   "outline": {"color": 4278190080, "width": 2},
 ///   "flash": {}
 /// }
 /// ```
@@ -35,8 +35,18 @@ final class Material2DFile {
     this.values = const {},
   });
 
-  /// The version this writes, and the newest it reads.
-  static const int formatVersion = 1;
+  /// The version this writes, and the newest it reads. Format 2 keys a
+  /// colour value `color` (`edgeColor`), as a 3-D material does; format 1
+  /// said `colour` (`edgeColour`), and still reads.
+  static const int formatVersion = 2;
+
+  /// The values format 1 named otherwise: its name → format 2's. A scene
+  /// saved before format 11 keys an entity's own values (its overrides) the
+  /// same way; `V10ToV11` renames them too.
+  static const Map<String, String> format1Names = {
+    'colour': 'color',
+    'edgeColour': 'edgeColor',
+  };
 
   /// How files of this format end.
   static const String ending = '.material2d.json';
@@ -93,8 +103,8 @@ final class Material2DFile {
   /// [valueOf] a [Material2DValue.number].
   double number(String key) => (valueOf(key) as num).toDouble();
 
-  /// [valueOf] a [Material2DValue.colour].
-  int colour(String key) => (valueOf(key) as num).toInt();
+  /// [valueOf] a [Material2DValue.color].
+  int color(String key) => (valueOf(key) as num).toInt();
 
   /// [valueOf] a [Material2DValue.toggle].
   bool toggle(String key) => valueOf(key) as bool;
@@ -212,7 +222,7 @@ final class Material2DFile {
             '$where has ${list.length} swaps; at most ${param.maxItems} are used.',
           );
         }
-      case Material2DValue.colour:
+      case Material2DValue.color:
       case Material2DValue.toggle:
       case Material2DValue.choice:
         break;
@@ -244,7 +254,7 @@ final class Material2DFile {
         formatVersion,
       );
     }
-    return readingJson('2-D material', () => _fromJson(json));
+    return readingJson('2-D material', () => _fromJson(json, version));
   }
 
   /// Reads [source], a 2-D material file's text.
@@ -261,7 +271,7 @@ final class Material2DFile {
     return Material2DFile.fromJson(json);
   }
 
-  static Material2DFile _fromJson(Map json) {
+  static Material2DFile _fromJson(Map json, int version) {
     final kindName = json['kind'] as String? ?? Material2DKind.sprite.name;
     final kind = Material2DKind.values
         .where((k) => k.name == kindName)
@@ -291,8 +301,11 @@ final class Material2DFile {
         );
       }
       effects[effect.id] = true;
-      for (final MapEntry(key: name, value: v) in value.entries) {
-        final param = effect.param('$name');
+      for (final MapEntry(key: saved, value: v) in value.entries) {
+        final name = version < 2
+            ? format1Names['$saved'] ?? '$saved'
+            : '$saved';
+        final param = effect.param(name);
         if (param == null) {
           throw FormatException('${effect.label} has no "$name".');
         }
@@ -312,7 +325,7 @@ final class Material2DFile {
     Never wrong(String wanted) =>
         throw FormatException('"$key" is $v; it should be $wanted.');
     double number(Object? n) => n is num ? n.toDouble() : wrong('a number');
-    int colour(Object? n) =>
+    int color(Object? n) =>
         n is num && n == n.roundToDouble() && n >= 0 && n <= 0xFFFFFFFF
         ? n.toInt()
         : wrong('a colour (an ARGB number)');
@@ -330,8 +343,8 @@ final class Material2DFile {
     switch (param.type) {
       case Material2DValue.number:
         return number(v);
-      case Material2DValue.colour:
-        return colour(v);
+      case Material2DValue.color:
+        return color(v);
       case Material2DValue.toggle:
         return v is bool ? v : wrong('true or false');
       case Material2DValue.path:
@@ -344,9 +357,9 @@ final class Material2DFile {
             ? v
             : wrong('one of ${param.choices.join(', ')}');
       case Material2DValue.stops:
-        return rows([number, colour]);
+        return rows([number, color]);
       case Material2DValue.swaps:
-        return rows([colour, colour]);
+        return rows([color, color]);
     }
   }
 

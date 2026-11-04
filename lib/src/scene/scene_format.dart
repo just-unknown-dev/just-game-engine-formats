@@ -47,7 +47,7 @@ abstract final class SceneFormat {
 
   /// [migrate], and what the migration found: entities that need an atlas
   /// exported, and the notes a person may want to read.
-  static MigrationResult migrateWithReport(
+  static SceneMigrationResult migrateWithReport(
     Map<String, dynamic> json, {
     MigrationHooks? hooks,
   }) {
@@ -57,7 +57,7 @@ abstract final class SceneFormat {
       throw UnsupportedFormatVersionException('scene', version, current);
     }
     if (version == current) {
-      return MigrationResult(scene: json, fromVersion: from);
+      return SceneMigrationResult(scene: json, fromVersion: from);
     }
     final run = MigrationRun(hooks ?? MigrationHooks.none);
     // Each step gets a copy typed as a decoded file, and so does the caller:
@@ -78,7 +78,7 @@ abstract final class SceneFormat {
     if (version != current) {
       throw StateError('No migration from scene format v$version to v$current');
     }
-    return MigrationResult(
+    return SceneMigrationResult(
       scene: out,
       fromVersion: from,
       needsAtlas: List.unmodifiable(run.needsAtlas),

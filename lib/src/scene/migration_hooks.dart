@@ -108,9 +108,9 @@ final class MigrationRun {
 }
 
 /// A scene brought up to the current format, and what was found on the way.
-final class MigrationResult {
+final class SceneMigrationResult {
   /// The migrated [scene], read at [fromVersion], and what the run found.
-  const MigrationResult({
+  const SceneMigrationResult({
     required this.scene,
     required this.fromVersion,
     this.needsAtlas = const [],

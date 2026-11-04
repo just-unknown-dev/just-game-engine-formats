@@ -99,8 +99,9 @@ final class PrefabFile {
     }
     final file = readingJson('Prefab', () {
       final list = json['entities'];
-      if (list is! List)
+      if (list is! List) {
         throw const FormatException('A prefab lists its "entities".');
+      }
       return PrefabFile(
         name: json['name'] as String? ?? 'Prefab',
         sceneFormat:
@@ -127,8 +128,9 @@ final class PrefabFile {
     } on FormatException catch (e) {
       throw FormatException('This prefab is not JSON: ${e.message}');
     }
-    if (json is! Map)
+    if (json is! Map) {
       throw const FormatException('A prefab file holds a JSON object.');
+    }
     return PrefabFile.fromJson(json);
   }
 

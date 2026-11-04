@@ -2,6 +2,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../material/material_2d_file.dart';
 import '../timeline/timeline_format.dart';
 import 'migration_hooks.dart';
 
@@ -1417,11 +1418,19 @@ class V9ToV10 extends SceneMigration {
 /// separate 2-D and 3-D versions says which (`RigidBody2D` is
 /// `RigidBody2DComponent`, the 3-D `LightComponent` is `Light3DComponent`,
 /// the 2-D `CircleComponent` is `Circle2DComponent`); [renames] lists them.
+/// Some fields are renamed too ([renamedFields]): one a 2-D/3-D twin also
+/// has takes the twin's name (a 2-D light's `colour` is `color`, its
+/// `castsShadows` `castShadows`), `3D` is spelled as everywhere else (a
+/// sound's `is3d` is `is3D`), and a timeline trigger's `onEnter` and
+/// `onExit`, which are not callbacks, are `enterAction` and `exitAction`.
+/// A 2-D material's colour values are keyed `color`
+/// ([renameMaterial2DKeys]).
 ///
-/// Renames each component's `type`, and the types a prefab instance names:
-/// the component of each field it changes (`overrides`), the components it
-/// adds (`addedComponents`) and removes (`removedComponents`). A package
-/// renames its own with [MigrationHooks.renamedTypes]. A package's rules for
+/// Renames each component's `type` and fields, and what a prefab instance
+/// names: the component and field of each field it changes (`overrides`),
+/// the components it adds (`addedComponents`) and removes
+/// (`removedComponents`). A package renames its own with
+/// [MigrationHooks.renamedTypes]. A package's rules for
 /// v10 run here too: [MigrationHooks.perType] by the v10 name, then
 /// [MigrationHooks.perEntity] on the renamed entity.
 class V10ToV11 extends SceneMigration {
@@ -1475,6 +1484,23 @@ class V10ToV11 extends SceneMigration {
     'Torus3D': 'Torus3DComponent',
   };
 
+  /// The engine's renamed fields, by component (its v11 name): v10 field
+  /// name → v11.
+  static const Map<String, Map<String, String>> renamedFields = {
+    'Light2DComponent': {'colour': 'color', 'castsShadows': 'castShadows'},
+    'AudioSourceComponent': {'is3d': 'is3D'},
+    'TimelineTriggerComponent': {
+      'onEnter': 'enterAction',
+      'onExit': 'exitAction',
+    },
+  };
+
+  /// The components whose `overrides` key a 2-D material's values.
+  static const Set<String> _material2DOverrides = {
+    'Material2DComponent',
+    'ScreenMaterialComponent',
+  };
+
   @override
   Map<String, dynamic> apply(Map<String, dynamic> json, MigrationRun run) {
     final names = {...renames, ...run.hooks.renamedTypes};
@@ -1489,6 +1515,8 @@ class V10ToV11 extends SceneMigration {
             perType[c['type']]?.call(c['fields'] as Map<String, dynamic>);
           }
           _rename(c, 'type', names);
+          final fields = c['fields'];
+          if (fields is Map) renameFields(c['type'], fields);
         }
       }
       final prefab = entity['prefab'];
@@ -1500,17 +1528,64 @@ class V10ToV11 extends SceneMigration {
     return json;
   }
 
+  /// Renames, in place, the [renamedFields] of a component saved as [type]
+  /// (its v11 name), and the 2-D material values its `overrides` key.
+  static void renameFields(Object? type, Map fields) {
+    for (final MapEntry(key: from, value: to)
+        in (renamedFields[type] ?? const {}).entries) {
+      if (fields.containsKey(from) && !fields.containsKey(to)) {
+        fields[to] = fields.remove(from);
+      }
+    }
+    final overrides = fields['overrides'];
+    if (_material2DOverrides.contains(type) && overrides is Map) {
+      renameMaterial2DKeys(overrides);
+    }
+  }
+
+  /// Renames, in place and in order, the keys of [values] — a 2-D
+  /// material's values by key (`effect.name`) — that 2-D material file
+  /// format 1 named otherwise ([Material2DFile.format1Names]):
+  /// `tint.colour` is `tint.color`.
+  static void renameMaterial2DKeys(Map values) {
+    Object? renamed(Object? key) {
+      if (key is! String) return key;
+      final dot = key.indexOf('.');
+      final to = Material2DFile.format1Names[key.substring(dot + 1)];
+      return to == null ? key : '${key.substring(0, dot + 1)}$to';
+    }
+
+    if (values.keys.every((k) => renamed(k) == k)) return;
+    final entries = values.entries.toList();
+    values.clear();
+    for (final e in entries) {
+      values[renamed(e.key)] = e.value;
+    }
+  }
+
   /// Renames, in place, the component types a prefab instance's [block]
-  /// names, by [names] (old → new).
+  /// names, by [names] (old → new), and their fields ([renameFields]).
   static void renameInPrefab(Map block, Map<String, String> names) {
     for (final o
         in (block['overrides'] as List? ?? const []).whereType<Map>()) {
       _rename(o, 'component', names);
+      final field = renamedFields[o['component']]?[o['field']];
+      if (field != null) o['field'] = field;
+      final value = o['value'];
+      if (o['field'] == 'overrides' &&
+          _material2DOverrides.contains(o['component']) &&
+          value is Map) {
+        renameMaterial2DKeys(value);
+      }
     }
     final added = block['addedComponents'] as List? ?? const [];
     for (final a in added.whereType<Map>()) {
       final component = a['component'];
-      if (component is Map) _rename(component, 'type', names);
+      if (component is Map) {
+        _rename(component, 'type', names);
+        final fields = component['fields'];
+        if (fields is Map) renameFields(component['type'], fields);
+      }
     }
     final removed = block['removedComponents'] as List? ?? const [];
     for (final r in removed.whereType<Map>()) {

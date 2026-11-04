@@ -17,7 +17,7 @@ enum Material2DValue {
   number,
 
   /// A colour: 32-bit ARGB in sRGB (`int`).
-  colour,
+  color,
 
   /// On or off (`bool`).
   toggle,
@@ -79,7 +79,7 @@ final class Material2DParam {
   /// and the Timeline.
   bool get animatable =>
       type == Material2DValue.number ||
-      type == Material2DValue.colour ||
+      type == Material2DValue.color ||
       type == Material2DValue.pair;
 }
 
@@ -100,7 +100,7 @@ final class Material2DEffect {
   /// What a person calls it.
   final String label;
 
-  /// Where an editor shows it: `colour`, `edges`, `motion`, `light` or
+  /// Where an editor shows it: `color`, `edges`, `motion`, `light` or
   /// `screen`.
   final String group;
 
@@ -232,7 +232,7 @@ abstract final class Material2DEffects {
     Material2DEffect(
       'paletteSwap',
       'Palette swap',
-      'colour',
+      'color',
       [
         Material2DParam(
           'swaps',
@@ -291,7 +291,7 @@ abstract final class Material2DEffects {
           max: 180,
           unit: '°',
         ),
-        Material2DParam('tint', 'Tint', Material2DValue.colour, 0xFFFFFFFF),
+        Material2DParam('tint', 'Tint', Material2DValue.color, 0xFFFFFFFF),
       ],
       kinds: _screen,
       description:
@@ -300,7 +300,7 @@ abstract final class Material2DEffects {
     Material2DEffect(
       'gradientMap',
       'Gradient map',
-      'colour',
+      'color',
       [
         Material2DParam('stops', 'Gradient', Material2DValue.stops, <Object>[
           <Object>[0.0, 0xFF000000],
@@ -322,7 +322,7 @@ abstract final class Material2DEffects {
     Material2DEffect(
       'greyscale',
       'Greyscale',
-      'colour',
+      'color',
       [
         Material2DParam(
           'amount',
@@ -336,15 +336,15 @@ abstract final class Material2DEffects {
       kinds: _both,
       description: 'Colour drained away.',
     ),
-    Material2DEffect('tint', 'Tint', 'colour', [
-      Material2DParam('colour', 'Colour', Material2DValue.colour, 0xFFFFFFFF),
+    Material2DEffect('tint', 'Tint', 'color', [
+      Material2DParam('color', 'Colour', Material2DValue.color, 0xFFFFFFFF),
     ], description: 'Multiplied by a colour; its alpha fades the whole thing.'),
     Material2DEffect(
       'flash',
       'Flash',
-      'colour',
+      'color',
       [
-        Material2DParam('colour', 'Colour', Material2DValue.colour, 0xFFFFFFFF),
+        Material2DParam('color', 'Colour', Material2DValue.color, 0xFFFFFFFF),
         Material2DParam(
           'amount',
           'Amount',
@@ -419,9 +419,9 @@ abstract final class Material2DEffects {
           max: 1,
         ),
         Material2DParam(
-          'edgeColour',
+          'edgeColor',
           'Edge colour',
-          Material2DValue.colour,
+          Material2DValue.color,
           0xFFFF8800,
         ),
         Material2DParam(
@@ -450,7 +450,7 @@ abstract final class Material2DEffects {
       'Shine',
       'motion',
       [
-        Material2DParam('colour', 'Colour', Material2DValue.colour, 0xC0FFFFFF),
+        Material2DParam('color', 'Colour', Material2DValue.color, 0xC0FFFFFF),
         Material2DParam(
           'width',
           'Width',
@@ -493,7 +493,7 @@ abstract final class Material2DEffects {
 
     // ── Around the edges ────────────────────────────────────────────────
     Material2DEffect('outline', 'Outline', 'edges', [
-      Material2DParam('colour', 'Colour', Material2DValue.colour, 0xFF000000),
+      Material2DParam('color', 'Colour', Material2DValue.color, 0xFF000000),
       Material2DParam(
         'width',
         'Width',
@@ -505,7 +505,7 @@ abstract final class Material2DEffects {
       ),
     ], description: 'A line of a colour all round the outside.'),
     Material2DEffect('glow', 'Glow', 'edges', [
-      Material2DParam('colour', 'Colour', Material2DValue.colour, 0xFFFFFFFF),
+      Material2DParam('color', 'Colour', Material2DValue.color, 0xFFFFFFFF),
       Material2DParam(
         'radius',
         'Radius',
@@ -525,7 +525,7 @@ abstract final class Material2DEffects {
       ),
     ], description: 'A soft halo of a colour around the outside.'),
     Material2DEffect('dropShadow', 'Drop shadow', 'edges', [
-      Material2DParam('colour', 'Colour', Material2DValue.colour, 0x80000000),
+      Material2DParam('color', 'Colour', Material2DValue.color, 0x80000000),
       Material2DParam(
         'offset',
         'Offset',
@@ -594,7 +594,7 @@ abstract final class Material2DEffects {
           min: 0,
           max: 1,
         ),
-        Material2DParam('colour', 'Colour', Material2DValue.colour, 0xFF000000),
+        Material2DParam('color', 'Colour', Material2DValue.color, 0xFF000000),
       ],
       kinds: _screen,
       description: 'The corners of the frame darkened.',

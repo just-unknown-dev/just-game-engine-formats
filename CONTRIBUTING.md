@@ -35,14 +35,14 @@ A bug report should have:
 - a clear title;
 - steps to reproduce, and what you expected instead of what happened;
 - the version of this package (or of `just_game_engine`, which re-exports it) and the output of `dart --version`;
-- the file, or the smallest part of it that shows the problem, with its version key: `version` for a scene or an animator graph, `formatVersion` for a timeline. Take out anything you don't want to make public;
+- the file, or the smallest part of it that shows the problem, with its version key: `version` for a scene or an animator graph, `formatVersion` for a timeline, a prefab or a material. Take out anything you don't want to make public;
 - for a migration bug, what `SceneFormat.migrateWithReport` gave back: the scene and its `notes` (`example/just_game_engine_formats_example.dart` prints them);
 - where it happened: the engine loading a scene, the editor, or `just upgrade`, `just game scene migrate`, `just game migrate` or `just game check`. All of them run this package's code, so two of them disagreeing about the same file is a bug too;
 - which packages add migration rules (`MigrationHooks`) to your engine. A kit's components are brought forward by the kit's own rules.
 
 A scene that migrates correctly but loads wrongly belongs in [just_game_engine](https://github.com/just-unknown-dev/just-game-engine/issues): its `SceneLoader` and component codecs read the migrated JSON. A kit's component brought forward wrongly by that kit's rules belongs to the kit. How `just` rewrites files on disk (locking, rollback, refusing while the editor is open) belongs in [just_game_engine_cli](https://github.com/just-unknown-dev/just-game-engine-cli/issues); what the rewritten file holds belongs here.
 
-For a feature, open an issue labelled **`enhancement`** that describes the problem it solves and how it should behave. The package's scope is the engine's saved files as plain JSON: scene and timeline versions and their migrations, the animator graph, the starter scenes, the scene list and scene names, and the project's tag and physics-layer files. Loading them into a world is `just_game_engine`'s job, editing them is the editor's, and rewriting them on disk is `just_game_engine_cli`'s. A new format version changes every game's saved files and needs the engine, the editor and `just` to follow, so open the issue first and agree the approach before you write it.
+For a feature, open an issue labelled **`enhancement`** that describes the problem it solves and how it should behave. The package's scope is the engine's saved files as plain JSON: scene and timeline versions and their migrations, the animator graph, prefab files, 2-D and 3-D material files, the starter scenes, the scene list and scene names, and the project's tag and physics-layer files. Loading them into a world is `just_game_engine`'s job, editing them is the editor's, and rewriting them on disk is `just_game_engine_cli`'s. A new format version changes every game's saved files and needs the engine, the editor and `just` to follow, so open the issue first and agree the approach before you write it.
 
 ---
 
@@ -71,7 +71,7 @@ If you're working from the Just engine monorepo, run every command from `package
 
 The package has no dependencies besides its dev tools (`lints`, `test`, and a floor for `test`'s own `frontend_server_client`, explained in `pubspec.yaml`), so there is nothing to override here. The work goes the other way: these packages depend on it.
 
-- `just_game_engine` re-exports it, so games never import it directly. The engine's re-exporting files, such as `lib/src/ecs/serialization/scene_format.dart`, use `show` lists: a new public name reaches games only once it is added there.
+- `just_game_engine` re-exports it, so games never import it directly. The engine's barrels that re-export it (`lib/src/scenes/scenes.dart`, `lib/src/ecs/ecs.dart`, `lib/src/timeline/timeline.dart`, `lib/src/animation/animation.dart`, `lib/src/graphics/graphics.dart`, and `lib/just_game_engine_3d.dart` for the 3-D material names) use `show` lists: a new public name reaches games only once it is added there.
 - `just_game_engine_cli` uses it for `just create` (its `create` hook), `just game scene`, `just game migrate` (which `just upgrade` runs) and `just game check`.
 - `just_platformer_kit`, `just_sprite_editor` and `just_ui_editor` list it in their pubspecs too.
 
@@ -92,9 +92,11 @@ Then run `flutter pub get` there (`dart pub get` for `just_game_engine_cli`). De
 
 | Folder | Contents |
 |--------|----------|
-| `lib/src/scene/` | `SceneFormat` and `SceneMigrations`, whose `chain` holds the steps `V0ToV1` to `V8ToV9`; `MigrationHooks`, `MigrationRun`, `MigrationResult` and `MigrationNote`; `SceneStarters`, `SceneManifest` and `SceneNames` |
-| `lib/src/timeline/` | `TimelineFormat` and its one step, `TimelineV1ToV2` |
+| `lib/src/scene/` | `SceneFormat` and `SceneMigrations`, whose `chain` holds the steps `V0ToV1` to `V10ToV11`; `MigrationHooks`, `MigrationRun`, `SceneMigrationResult` and `MigrationNote`; `SceneStarters`, `SceneManifest` and `SceneNames` |
+| `lib/src/timeline/` | `TimelineFormat` and its two steps, `TimelineV1ToV2` and `TimelineV2ToV3` |
 | `lib/src/animator/` | `AnimatorGraph`: states, transitions, conditions, parameters and blend trees |
+| `lib/src/prefab/` | `PrefabFile` (`PrefabEntity`, `PrefabInstance`, `PrefabOverride`), `PrefabExpander`, `PrefabCollapse` and `PrefabApply` |
+| `lib/src/material/` | `Material3DFile` (`Material3DKind`, `Material3DAlpha`, `Material3DUv`), `Material2DFile` and its effects (`Material2DEffects`), and `MaterialChain`, which lays a material's parents under it |
 | `lib/src/project/` | `TagsFile` (`assets/project/tags.json`) and `PhysicsLayersFile` (`assets/project/physics.json`) |
 | `lib/src/foundation/` | `UnsupportedFormatVersionException`; and, not exported, `json_reading.dart`: `jsonCopy`, `readFormatVersion` and `readingJson` |
 | `example/` | Migrating an old scene, and encoding a starter scene |
@@ -102,8 +104,11 @@ Then run `flutter pub get` there (`dart pub get` for `just_game_engine_cli`). De
 
 | File | Read by | Version key | Without the key | Current |
 |------|---------|-------------|-----------------|---------|
-| `*.scene.json` | `SceneFormat` | `version` | 0 | 9 |
-| `*.timeline.json`, and timelines inside a scene | `TimelineFormat` | `formatVersion` | 1 | 2 |
+| `*.scene.json` | `SceneFormat` | `version` | 0 | 11 |
+| `*.timeline.json`, and timelines inside a scene | `TimelineFormat` | `formatVersion` | 1 | 3 |
+| `*.prefab.json` | `PrefabFile` | `formatVersion` | 1 | 1 |
+| `*.material.json` | `Material3DFile` | `formatVersion` | 1 | 1 |
+| `*.material2d.json` | `Material2DFile` | `formatVersion` | 1 | 2 |
 | `*.animator.json` | `AnimatorGraph` | `version` | `AnimatorGraph.formatVersion` | 2 |
 | `assets/project/tags.json` | `TagsFile` | `version` | `TagsFile.formatVersion` | 1 |
 | `assets/project/physics.json` | `PhysicsLayersFile` | `version` | `PhysicsLayersFile.formatVersion` | 1 |
@@ -129,12 +134,12 @@ A few rules hold the package together. Keep them:
 
 For a scene:
 
-1. Add a step, `V9ToV10 extends SceneMigration`, to `lib/src/scene/scene_migrations.dart`, with `from` returning 9. `apply` gets a private copy of the scene and rewrites it in place; `SceneFormat` sets `version` after it.
-2. Add the step to the end of `SceneMigrations.chain`, and raise `SceneFormat.current` to 10. `test/formats_test.dart` checks that the chain has one step for every version below `current`.
-3. Let packages hook the new step. `MigrationHooks.perEntity` accepts every step from 1 to the last in the chain, and `MigrationHooks.perType` every step from 5, so the new step is accepted at once: call `run.hooks.perEntity(from)` and `run.hooks.perType(from)` in it, as `V8ToV9` does. `test/formats_test.dart` fails when a step that accepts hooks doesn't run them.
+1. Add a step, `V11ToV12 extends SceneMigration`, to `lib/src/scene/scene_migrations.dart`, with `from` returning 11. `apply` gets a private copy of the scene and rewrites it in place; `SceneFormat` sets `version` after it.
+2. Add the step to the end of `SceneMigrations.chain`, and raise `SceneFormat.current` to 12. `test/formats_test.dart` checks that the chain has one step for every version below `current`.
+3. Let packages hook the new step. `MigrationHooks.perEntity` accepts every step from 1 to the last in the chain, and `MigrationHooks.perType` every step from 5, so the new step is accepted at once: call `run.hooks.perEntity(from)` and `run.hooks.perType(from)` in it, as `V10ToV11` does. `test/formats_test.dart` fails when a step that accepts hooks doesn't run them.
 4. Update `SceneStarters` if the starters' components changed. `test/scene_manifest_test.dart` checks that a starter needs no migration.
 5. Add a test that migrates a scene saved at the old version and checks the result, and the notes if the step adds any.
-6. Update the version in the table in [README.md](README.md), and describe the step in [CHANGELOG.md](CHANGELOG.md), naming it as the `V8ToV9` entry does.
+6. Update the version in the table in [README.md](README.md), and describe the step in [CHANGELOG.md](CHANGELOG.md), naming it as the `V10ToV11` entry does.
 
 A timeline step works the same way: a `TimelineMigration` at the end of `TimelineFormat.chain`, and `TimelineFormat.current` raised. Packages' timeline rules (`MigrationHooks.perTrack`) run only in `TimelineV1ToV2` today.
 

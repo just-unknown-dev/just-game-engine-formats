@@ -6,11 +6,13 @@ The engine, the editor and the `just` command-line tool all use this package, so
 
 | Format | What | Current |
 |---|---|---|
-| `SceneFormat` | `*.scene.json`, with `SceneMigrations` and `MigrationHooks` | 10 |
-| `TimelineFormat` | `*.timeline.json` | 2 |
+| `SceneFormat` | `*.scene.json`, with `SceneMigrations` and `MigrationHooks` | 11 |
+| `TimelineFormat` | `*.timeline.json` | 3 |
 | `AnimatorGraph` | `*.animator.json` | 2 |
 | `PrefabFile` | `*.prefab.json`, with `PrefabExpander`, `PrefabCollapse` and `PrefabApply` | 1 |
-| `MaterialFile` | `*.material.json` | 1 |
+| `Material3DFile` | `*.material.json` | 1 |
+| `Material2DFile` | `*.material2d.json`, with `Material2DEffects` | 2 |
+| `TagsFile`, `PhysicsLayersFile` | `assets/project/tags.json`, `assets/project/physics.json` | 1 |
 
 ```dart
 import 'dart:convert';
@@ -29,4 +31,4 @@ void main() {
 
 A file newer than this package reads throws `UnsupportedFormatVersionException`. A broken one throws a plain `FormatException`: a version that is not a whole number, or a value of the wrong type. Both are `FormatException`s, so one `on FormatException` catches either.
 
-Games don't depend on this package directly: `just_game_engine` re-exports it.
+Games don't depend on this package directly: `just_game_engine` re-exports what a game uses (`SceneFormat`, `TimelineFormat`, `MigrationHooks`, the prefab, animator and material files; the 3-D material names from `just_game_engine_3d.dart`). The migration steps themselves (`V0ToV1` … `V10ToV11`, `TimelineV1ToV2`, `TimelineV2ToV3`) and the project files are reached from this package.

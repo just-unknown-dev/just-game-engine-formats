@@ -96,6 +96,115 @@ void main() {
     ]);
   });
 
+  test('a field its twin names otherwise gets the twin\'s name', () {
+    final out = SceneFormat.migrate(
+      _scene([
+        {
+          'name': 'A',
+          'components': [
+            _component('Light2D', {
+              'colour': 4294901760,
+              'castsShadows': false,
+              'radius': 99,
+            }),
+            _component('AudioSourceComponent', {'is3d': true}),
+            _component('Material2D', {
+              'material': 'm.material2d.json',
+              'overrides': {
+                'tint.colour': 4294901760,
+                'dissolve.edgeColour': 4278190335,
+                'flash.amount': 0.5,
+              },
+            }),
+            _component('ScreenMaterial', {
+              'overrides': {'vignette.colour': 4278190080},
+            }),
+          ],
+        },
+      ]),
+    );
+    final c = _components(out);
+    expect(c[0], {
+      'type': 'Light2DComponent',
+      'fields': {'radius': 99, 'color': 4294901760, 'castShadows': false},
+    });
+    expect(c[1]['fields'], {'is3D': true});
+    expect(((c[2]['fields'] as Map)['overrides'] as Map).keys, [
+      'tint.color',
+      'dissolve.edgeColor',
+      'flash.amount',
+    ], reason: 'in order');
+    expect((c[3]['fields'] as Map)['overrides'], {
+      'vignette.color': 4278190080,
+    });
+  });
+
+  test('a timeline trigger\'s actions are named as actions', () {
+    final out = SceneFormat.migrate(
+      _scene([
+        {
+          'name': 'Door',
+          'components': [
+            _component('TimelineTriggerComponent', {
+              'onEnter': 'play',
+              'onExit': 'reverse',
+              'oneShot': true,
+            }),
+          ],
+        },
+      ]),
+    );
+    expect(_components(out).single['fields'], {
+      'oneShot': true,
+      'enterAction': 'play',
+      'exitAction': 'reverse',
+    });
+  });
+
+  test('a prefab instance changes the twin\'s field names too', () {
+    final out = SceneFormat.migrate(
+      _scene([
+        {
+          'name': 'Lamp',
+          'prefab': {
+            'path': 'assets/prefabs/lamp.prefab.json',
+            'overrides': [
+              {
+                'target': 'b1',
+                'component': 'Light2D',
+                'field': 'colour',
+                'value': 1,
+              },
+              {
+                'target': 'b1',
+                'component': 'Material2D',
+                'field': 'overrides',
+                'value': {'glow.colour': 2},
+              },
+            ],
+            'addedComponents': [
+              {
+                'target': 'a1',
+                'component': _component('AudioSourceComponent', {'is3d': true}),
+              },
+            ],
+          },
+        },
+      ]),
+    );
+    final block = (out['entities'] as List).single['prefab'] as Map;
+    final overrides = (block['overrides'] as List).cast<Map>();
+    expect(
+      [overrides[0]['component'], overrides[0]['field']],
+      ['Light2DComponent', 'color'],
+    );
+    expect(overrides[1]['value'], {'glow.color': 2});
+    expect(
+      ((block['addedComponents'] as List).single['component'] as Map)['fields'],
+      {'is3D': true},
+    );
+  });
+
   test('a package renames its own; its v10 field rules read the v10 name', () {
     final hooks = MigrationHooks();
     hooks.renamedTypes['KitThing'] = 'KitThingComponent';
@@ -149,6 +258,30 @@ void main() {
     expect(
       [for (final t in out['tracks'] as List) (t as Map)['component']],
       ['Light2DComponent', 'KitThingComponent', 'TransformComponent'],
+    );
+  });
+
+  test('a timeline keys a renamed field by its new name', () {
+    final out = TimelineFormat.migrate({
+      'formatVersion': 2,
+      'tracks': [
+        {'kind': 'property', 'component': 'Light2D', 'field': 'colour'},
+        {
+          'kind': 'property',
+          'component': 'Light2DComponent',
+          'field': 'castsShadows',
+        },
+        {
+          'kind': 'property',
+          'component': 'AudioSourceComponent',
+          'field': 'is3d',
+        },
+        {'kind': 'property', 'component': 'Light2D', 'field': 'radius'},
+      ],
+    });
+    expect(
+      [for (final t in out['tracks'] as List) (t as Map)['field']],
+      ['color', 'castShadows', 'is3D', 'radius'],
     );
   });
 

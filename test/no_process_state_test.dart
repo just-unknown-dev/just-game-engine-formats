@@ -140,7 +140,7 @@ void main() {
       '_shapes',
     );
     expect(_fieldName('const int current = 7;'), isNull);
-    expect(_fieldName('SchemaField _d<T extends Component>('), isNull);
+    expect(_fieldName('FieldDefinition _d<T extends Component>('), isNull);
     expect(_fieldName('(double, double)? _bounds(Map m) {'), isNull);
     expect(_fieldName('bool isVirtual(String path) =>'), isNull);
     expect(_fieldName('Vector3 get up => Vector3(0, 1, 0);'), isNull);

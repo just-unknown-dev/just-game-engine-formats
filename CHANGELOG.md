@@ -1,7 +1,12 @@
 ## 0.3.0
 
 - **Scene format 11** (`V10ToV11`): every component's name ends in `Component`, tagged `2D` or `3D` when it has both versions; `V10ToV11.renames` lists the engine's, old name → new. The step renames each component's `type` and the types a prefab instance names (`overrides`, `addedComponents`, `removedComponents`). A package renames its own with `MigrationHooks.renamedTypes`.
-- **Timeline format 3** (`TimelineV2ToV3`): a track keys a renamed component by its new name.
+- **Scene format 11 renames fields too** (`V10ToV11.renamedFields`, `V10ToV11.renameFields`): a field a 2-D/3-D twin also has takes the twin's name (a 2-D light's `colour` is `color` and its `castsShadows` `castShadows`), a sound's `is3d` is `is3D`, and a timeline trigger's `onEnter` and `onExit` are `enterAction` and `exitAction`. The 2-D material values an entity's `overrides` key (on `Material2DComponent` and `ScreenMaterialComponent`) are keyed as 2-D material format 2 keys them (`V10ToV11.renameMaterial2DKeys`: `tint.colour` is `tint.color`). What a prefab instance changes or adds is renamed the same way (`V10ToV11.renameInPrefab`), so prefab files migrate with their scenes (`PrefabFile.migrated`).
+- **Timeline format 3** (`TimelineV2ToV3`): a track keys a renamed component, and a renamed field, by its new name.
+- **2-D material files are format 2** (`Material2DFile.formatVersion`): a colour value is keyed `color` (`tint.color`, `outline.color`, `dissolve.edgeColor`), as in a 3-D material file. A format 1 file (`colour`, `edgeColour`) still reads, its values renamed as it loads (`Material2DFile.format1Names`), and is written as format 2. The colour effects' editor category is `color`.
+- **Breaking**: `MaterialFile`, `MaterialKind`, `MaterialAlpha` and `MaterialUv` are `Material3DFile`, `Material3DKind`, `Material3DAlpha` and `Material3DUv` (file `material_3d_file.dart`), the twins of `Material2DFile` and `Material2DKind`. The `*.material.json` format is unchanged (format 1).
+- **Breaking**: `MigrationResult` is `SceneMigrationResult`, what `SceneFormat.migrateWithReport` returns: it is a scene's, and the old name clashed with just_database's.
+- **Breaking**: `Material2DValue.colour` is `Material2DValue.color`, and `Material2DFile.colour(key)` is `color(key)`.
 - `PrefabFile.migrated` also brings what the file's instances of other prefabs change up to date, not only its components.
 
 ## 0.2.0

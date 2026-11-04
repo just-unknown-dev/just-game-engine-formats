@@ -8,8 +8,12 @@
 ///   ([SceneMigrations]), with the packages' own rules as [MigrationHooks].
 /// - [TimelineFormat]: the same for timelines.
 /// - [AnimatorGraph]: the `.animator.json` state machine.
-/// - [MaterialFile]: a `.material.json` that 3-D shapes and models draw
+/// - [Material2DFile]: a `.material2d.json` effect stack that 2-D sprites,
+///   shapes and screens draw with.
+/// - [Material3DFile]: a `.material.json` that 3-D shapes and models draw
 ///   with.
+/// - [MaterialChain]: a material variant with its parent files laid under
+///   it, 2-D or 3-D.
 /// - [PrefabFile]: a `.prefab.json` scenes and other prefabs place as an
 ///   instance ([PrefabInstance]), made into entities by [PrefabExpander]
 ///   and worked back out by [PrefabCollapse].
@@ -28,7 +32,7 @@ export 'src/animator/animator_graph.dart';
 export 'src/foundation/unsupported_format_version.dart';
 export 'src/material/material_2d_file.dart';
 export 'src/material/material_chain.dart';
-export 'src/material/material_file.dart';
+export 'src/material/material_3d_file.dart';
 export 'src/prefab/prefab_apply.dart';
 export 'src/prefab/prefab_expander.dart';
 export 'src/prefab/prefab_file.dart';

@@ -157,7 +157,8 @@ class TimelineV1ToV2 extends TimelineMigration {
 
 /// v2 → v3: a track keys a renamed component under its new name — the
 /// engine's renames of scene v11 ([V10ToV11.renames]) and a package's own
-/// ([MigrationHooks.renamedTypes]).
+/// ([MigrationHooks.renamedTypes]) — and a renamed field under its new name
+/// ([V10ToV11.renamedFields]: a 2-D light's `colour` is `color`).
 class TimelineV2ToV3 extends TimelineMigration {
   /// The step; it has no settings, and [TimelineFormat.chain] holds it.
   const TimelineV2ToV3();
@@ -173,6 +174,8 @@ class TimelineV2ToV3 extends TimelineMigration {
     for (final track in tracks.whereType<Map>()) {
       final renamed = names[track['component']];
       if (renamed != null) track['component'] = renamed;
+      final field = V10ToV11.renamedFields[track['component']]?[track['field']];
+      if (field != null) track['field'] = field;
     }
     return json;
   }

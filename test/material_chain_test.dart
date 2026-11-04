@@ -5,16 +5,16 @@ import 'package:test/test.dart';
 
 void main() {
   group('3-D', () {
-    final files = <String, MaterialFile>{
-      'stone.material.json': const MaterialFile(
+    final files = <String, Material3DFile>{
+      'stone.material.json': const Material3DFile(
         color: 0xFF808080,
         roughness: 0.9,
         metallic: 0.1,
       ),
-      'rock.material.json': MaterialFile.parse(
+      'rock.material.json': Material3DFile.parse(
         '{"parent": "stone.material.json", "roughness": 0.6}',
       ),
-      'mossy.material.json': MaterialFile.parse(
+      'mossy.material.json': Material3DFile.parse(
         '{"parent": "rock.material.json", "color": 4278222848}',
       ),
     };
@@ -52,10 +52,10 @@ void main() {
 
     test('a loop is found, not followed for ever', () {
       final loop = {
-        'a.material.json': MaterialFile.parse(
+        'a.material.json': Material3DFile.parse(
           '{"parent": "b.material.json", "color": 1}',
         ),
-        'b.material.json': MaterialFile.parse(
+        'b.material.json': Material3DFile.parse(
           '{"parent": "a.material.json", "metallic": 1}',
         ),
       };
@@ -68,9 +68,9 @@ void main() {
     });
 
     test('a chain too long to be real stops', () {
-      MaterialFile? read(String p) {
+      Material3DFile? read(String p) {
         final n = int.parse(p.split('.').first);
-        return MaterialFile.parse('{"parent": "${n + 1}.material.json"}');
+        return Material3DFile.parse('{"parent": "${n + 1}.material.json"}');
       }
 
       final r = MaterialChain.resolve3D('0.material.json', read);
@@ -94,7 +94,7 @@ void main() {
         '{"outline": {"width": 2}, "flash": {}}',
       ),
       'hero_red.material2d.json': Material2DFile.parse(
-        '{"parent": "hero.material2d.json", "outline": {"colour": 4294901760}, "flash": false}',
+        '{"parent": "hero.material2d.json", "outline": {"color": 4294901760}, "flash": false}',
       ),
     };
     final r = MaterialChain.resolve2D(
@@ -105,6 +105,6 @@ void main() {
     expect(r.value.isOn('outline'), isTrue);
     expect(r.value.isOn('flash'), isFalse);
     expect(r.value.number('outline.width'), 2);
-    expect(r.value.colour('outline.colour'), 0xFFFF0000);
+    expect(r.value.color('outline.color'), 0xFFFF0000);
   });
 }
