@@ -99,13 +99,18 @@ final class PrefabFile {
     }
     final file = readingJson('Prefab', () {
       final list = json['entities'];
-      if (list is! List) throw const FormatException('A prefab lists its "entities".');
+      if (list is! List)
+        throw const FormatException('A prefab lists its "entities".');
       return PrefabFile(
         name: json['name'] as String? ?? 'Prefab',
-        sceneFormat: (json['sceneFormat'] as num?)?.toInt() ?? SceneFormat.current,
+        sceneFormat:
+            (json['sceneFormat'] as num?)?.toInt() ?? SceneFormat.current,
         entities: [
           for (final e in list)
-            if (e is Map) PrefabEntity.fromJson(e) else throw FormatException('A prefab entity is $e, not an object.'),
+            if (e is Map)
+              PrefabEntity.fromJson(e)
+            else
+              throw FormatException('A prefab entity is $e, not an object.'),
         ],
       );
     });
@@ -122,7 +127,8 @@ final class PrefabFile {
     } on FormatException catch (e) {
       throw FormatException('This prefab is not JSON: ${e.message}');
     }
-    if (json is! Map) throw const FormatException('A prefab file holds a JSON object.');
+    if (json is! Map)
+      throw const FormatException('A prefab file holds a JSON object.');
     return PrefabFile.fromJson(json);
   }
 
@@ -134,26 +140,34 @@ final class PrefabFile {
   };
 
   /// The file's text: indented JSON with a newline at the end.
-  String encode() => '${const JsonEncoder.withIndent('  ').convert(toJson())}\n';
+  String encode() =>
+      '${const JsonEncoder.withIndent('  ').convert(toJson())}\n';
 
   /// This prefab with its components, and what its instances of other
   /// prefabs change, brought up to the current scene format by [migrate]
   /// (the scene migrations, run over its entities as a scene's); itself
   /// when it is current.
-  PrefabFile migrated(Map<String, dynamic> Function(Map<String, dynamic> scene) migrate) {
+  PrefabFile migrated(
+    Map<String, dynamic> Function(Map<String, dynamic> scene) migrate,
+  ) {
     if (sceneFormat >= SceneFormat.current) return this;
     final scene = migrate({
       'version': sceneFormat,
       'entities': [
         for (final e in entities)
-          {'name': e.name, 'components': e.components, if (e.prefab != null) 'prefab': e.prefab!.toJson()},
+          {
+            'name': e.name,
+            'components': e.components,
+            if (e.prefab != null) 'prefab': e.prefab!.toJson(),
+          },
       ],
     });
     final moved = scene['entities'] as List;
     return PrefabFile(
       name: name,
       entities: [
-        for (var i = 0; i < entities.length; i++) entities[i]._migratedTo(moved[i] as Map),
+        for (var i = 0; i < entities.length; i++)
+          entities[i]._migratedTo(moved[i] as Map),
       ],
     );
   }
@@ -200,7 +214,8 @@ final class PrefabEntity {
       parent: json['parent'] as String?,
       enabled: json['enabled'] as bool? ?? true,
       components: [
-        for (final c in json['components'] as List? ?? const []) jsonCopy(c as Map),
+        for (final c in json['components'] as List? ?? const [])
+          jsonCopy(c as Map),
       ],
       prefab: block is Map ? PrefabInstance.fromJson(block) : null,
     );
@@ -211,17 +226,21 @@ final class PrefabEntity {
     'name': name,
     if (parent != null) 'parent': parent,
     if (!enabled) 'enabled': false,
-    if (prefab != null) 'prefab': prefab!.toJson() else 'components': [for (final c in components) jsonCopy(c)],
+    if (prefab != null)
+      'prefab': prefab!.toJson()
+    else
+      'components': [for (final c in components) jsonCopy(c)],
   };
 
-  PrefabEntity withComponents(List<Map<String, dynamic>> components) => PrefabEntity(
-    id: id,
-    name: name,
-    parent: parent,
-    enabled: enabled,
-    components: components,
-    prefab: prefab,
-  );
+  PrefabEntity withComponents(List<Map<String, dynamic>> components) =>
+      PrefabEntity(
+        id: id,
+        name: name,
+        parent: parent,
+        enabled: enabled,
+        components: components,
+        prefab: prefab,
+      );
 
   /// This entity with the components and the instance block of [moved], its
   /// migrated JSON.
@@ -232,7 +251,10 @@ final class PrefabEntity {
       name: name,
       parent: parent,
       enabled: enabled,
-      components: [for (final c in moved['components'] as List? ?? const []) jsonCopy(c as Map)],
+      components: [
+        for (final c in moved['components'] as List? ?? const [])
+          jsonCopy(c as Map),
+      ],
       prefab: block is Map ? PrefabInstance.fromJson(block) : prefab,
     );
   }
@@ -333,47 +355,69 @@ final class PrefabInstance {
   /// The key [addedComponents] files a [type] added to [target] under.
   static String addedKey(String target, String type) => '$target|$type';
 
-  factory PrefabInstance.fromJson(Map json) => readingJson('Prefab instance', () {
-    final path = json['path'];
-    if (path is! String || path.isEmpty) {
-      throw const FormatException('A prefab instance names its prefab ("path").');
-    }
-    return PrefabInstance(
-      path: path,
-      overrides: [
-        for (final o in json['overrides'] as List? ?? const []) PrefabOverride.fromJson(o as Map),
-      ],
-      removed: [for (final r in json['removed'] as List? ?? const []) r as String],
-      addedComponents: {
-        for (final a in json['addedComponents'] as List? ?? const [])
-          addedKey((a as Map)['target'] as String, ((a['component'] as Map)['type']) as String):
-              jsonCopy(a['component'] as Map),
-      },
-      removedComponents: {
-        for (final r in json['removedComponents'] as List? ?? const [])
-          (r as Map)['target'] as String: [for (final t in r['types'] as List) t as String],
-      },
-      names: {
-        for (final e in (json['names'] as Map? ?? const {}).entries) '${e.key}': e.value as String,
-      },
-      enabled: {
-        for (final e in (json['enabled'] as Map? ?? const {}).entries) '${e.key}': e.value as bool,
-      },
-    );
-  });
+  factory PrefabInstance.fromJson(Map json) =>
+      readingJson('Prefab instance', () {
+        final path = json['path'];
+        if (path is! String || path.isEmpty) {
+          throw const FormatException(
+            'A prefab instance names its prefab ("path").',
+          );
+        }
+        return PrefabInstance(
+          path: path,
+          overrides: [
+            for (final o in json['overrides'] as List? ?? const [])
+              PrefabOverride.fromJson(o as Map),
+          ],
+          removed: [
+            for (final r in json['removed'] as List? ?? const []) r as String,
+          ],
+          addedComponents: {
+            for (final a in json['addedComponents'] as List? ?? const [])
+              addedKey(
+                (a as Map)['target'] as String,
+                ((a['component'] as Map)['type']) as String,
+              ): jsonCopy(
+                a['component'] as Map,
+              ),
+          },
+          removedComponents: {
+            for (final r in json['removedComponents'] as List? ?? const [])
+              (r as Map)['target'] as String: [
+                for (final t in r['types'] as List) t as String,
+              ],
+          },
+          names: {
+            for (final e in (json['names'] as Map? ?? const {}).entries)
+              '${e.key}': e.value as String,
+          },
+          enabled: {
+            for (final e in (json['enabled'] as Map? ?? const {}).entries)
+              '${e.key}': e.value as bool,
+          },
+        );
+      });
 
   Map<String, dynamic> toJson() => {
     'path': path,
-    if (overrides.isNotEmpty) 'overrides': [for (final o in overrides) o.toJson()],
+    if (overrides.isNotEmpty)
+      'overrides': [for (final o in overrides) o.toJson()],
     if (removed.isNotEmpty) 'removed': [...removed],
     if (addedComponents.isNotEmpty)
       'addedComponents': [
         for (final e in addedComponents.entries)
-          {'target': e.key.substring(0, e.key.lastIndexOf('|')), 'component': jsonCopy(e.value)},
+          {
+            'target': e.key.substring(0, e.key.lastIndexOf('|')),
+            'component': jsonCopy(e.value),
+          },
       ],
     if (removedComponents.isNotEmpty)
       'removedComponents': [
-        for (final e in removedComponents.entries) {'target': e.key, 'types': [...e.value]},
+        for (final e in removedComponents.entries)
+          {
+            'target': e.key,
+            'types': [...e.value],
+          },
       ],
     if (names.isNotEmpty) 'names': {...names},
     if (enabled.isNotEmpty) 'enabled': {...enabled},
@@ -381,7 +425,8 @@ final class PrefabInstance {
 
   @override
   bool operator ==(Object other) =>
-      other is PrefabInstance && jsonEncode(other.toJson()) == jsonEncode(toJson());
+      other is PrefabInstance &&
+      jsonEncode(other.toJson()) == jsonEncode(toJson());
 
   @override
   int get hashCode => jsonEncode(toJson()).hashCode;

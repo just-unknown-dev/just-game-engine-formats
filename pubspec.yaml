@@ -1,6 +1,6 @@
 name: just_game_engine_formats
 description: "The Just Game Engine's saved file formats in pure Dart: scenes and timelines with their migrations, animator graphs, tags and physics layers."
-version: 0.2.0
+version: 0.3.0
 homepage: https://github.com/just-unknown-dev/just-game-engine-formats
 repository: https://github.com/just-unknown-dev/just-game-engine-formats
 issue_tracker: https://github.com/just-unknown-dev/just-game-engine-formats/issues

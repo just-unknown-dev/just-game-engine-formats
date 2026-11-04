@@ -1,4 +1,4 @@
-## Unreleased
+## 0.3.0
 
 - **Scene format 11** (`V10ToV11`): every component's name ends in `Component`, tagged `2D` or `3D` when it has both versions; `V10ToV11.renames` lists the engine's, old name → new. The step renames each component's `type` and the types a prefab instance names (`overrides`, `addedComponents`, `removedComponents`). A package renames its own with `MigrationHooks.renamedTypes`.
 - **Timeline format 3** (`TimelineV2ToV3`): a track keys a renamed component by its new name.

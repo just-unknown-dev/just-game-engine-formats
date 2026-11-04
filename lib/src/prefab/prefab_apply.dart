@@ -88,7 +88,12 @@ abstract final class PrefabApply {
             ..removeWhere((c) => c['type'] == value['type'])
             ..add(jsonCopy(value));
         case (final e, final String inner):
-          e.addedComponents[PrefabInstance.addedKey(inner, value['type'] as String)] = jsonCopy(value);
+          e.addedComponents[PrefabInstance.addedKey(
+            inner,
+            value['type'] as String,
+          )] = jsonCopy(
+            value,
+          );
         case null:
       }
     }
@@ -98,13 +103,28 @@ abstract final class PrefabApply {
           for (final c in e.components) {
             if (c['type'] != o.component) continue;
             final fields = c['fields'];
-            (fields is Map<String, dynamic> ? fields : (c['fields'] = <String, dynamic>{}))[o.field] =
-                _copy(o.value);
+            (fields is Map<String, dynamic>
+                ? fields
+                : (c['fields'] = <String, dynamic>{}))[o.field] = _copy(
+              o.value,
+            );
           }
         case (final e, final String inner):
           e.overrides
-            ..removeWhere((x) => x.target == inner && x.component == o.component && x.field == o.field)
-            ..add(PrefabOverride(target: inner, component: o.component, field: o.field, value: _copy(o.value)));
+            ..removeWhere(
+              (x) =>
+                  x.target == inner &&
+                  x.component == o.component &&
+                  x.field == o.field,
+            )
+            ..add(
+              PrefabOverride(
+                target: inner,
+                component: o.component,
+                field: o.field,
+                value: _copy(o.value),
+              ),
+            );
         case null:
       }
     }
@@ -143,24 +163,30 @@ abstract final class PrefabApply {
 
 /// A [PrefabEntity] being changed.
 final class _Editable {
-  _Editable(this.id, this.name, this.parent, this.enabled, this.components, this.block);
+  _Editable(
+    this.id,
+    this.name,
+    this.parent,
+    this.enabled,
+    this.components,
+    this.block,
+  );
 
-  factory _Editable.of(PrefabEntity e) => _Editable(
-    e.id,
-    e.name,
-    e.parent,
-    e.enabled,
-    [for (final c in e.components) jsonCopy(c)],
-    e.prefab,
-  )
-    ..overrides.addAll(e.prefab?.overrides ?? const [])
-    ..removed.addAll(e.prefab?.removed ?? const [])
-    ..addedComponents.addAll(e.prefab?.addedComponents ?? const {})
-    ..removedComponents.addAll({
-      for (final x in (e.prefab?.removedComponents ?? const <String, List<String>>{}).entries) x.key: [...x.value],
-    })
-    ..names.addAll(e.prefab?.names ?? const {})
-    ..enabledOf.addAll(e.prefab?.enabled ?? const {});
+  factory _Editable.of(PrefabEntity e) =>
+      _Editable(e.id, e.name, e.parent, e.enabled, [
+          for (final c in e.components) jsonCopy(c),
+        ], e.prefab)
+        ..overrides.addAll(e.prefab?.overrides ?? const [])
+        ..removed.addAll(e.prefab?.removed ?? const [])
+        ..addedComponents.addAll(e.prefab?.addedComponents ?? const {})
+        ..removedComponents.addAll({
+          for (final x
+              in (e.prefab?.removedComponents ?? const <String, List<String>>{})
+                  .entries)
+            x.key: [...x.value],
+        })
+        ..names.addAll(e.prefab?.names ?? const {})
+        ..enabledOf.addAll(e.prefab?.enabled ?? const {});
 
   final String id;
   String name;

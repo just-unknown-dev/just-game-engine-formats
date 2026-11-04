@@ -126,7 +126,9 @@ abstract final class PrefabExpander {
           PrefabNode(
             path: isTop ? e.id : '${e.id}/${n.path}',
             name: isTop ? e.name : n.name,
-            parent: isTop ? e.parent : (n.parent == top ? e.id : '${e.id}/${n.parent}'),
+            parent: isTop
+                ? e.parent
+                : (n.parent == top ? e.id : '${e.id}/${n.parent}'),
             enabled: isTop ? e.enabled : n.enabled,
             components: n.components,
             missing: n.missing,
@@ -141,7 +143,10 @@ abstract final class PrefabExpander {
   /// entities removed (and what is under them), renamed, switched, their
   /// components taken off, added and their fields changed. Changes [nodes]
   /// in place; gives what is left.
-  static List<PrefabNode> apply(List<PrefabNode> nodes, PrefabInstance instance) {
+  static List<PrefabNode> apply(
+    List<PrefabNode> nodes,
+    PrefabInstance instance,
+  ) {
     final gone = <String>{...instance.removed};
     final kept = <PrefabNode>[];
     for (final n in nodes) {
@@ -173,7 +178,9 @@ abstract final class PrefabExpander {
       final component = byPath[o.target]?.componentOf(o.component);
       if (component == null) continue;
       final fields = component['fields'];
-      final map = fields is Map<String, dynamic> ? fields : (component['fields'] = <String, dynamic>{});
+      final map = fields is Map<String, dynamic>
+          ? fields
+          : (component['fields'] = <String, dynamic>{});
       map[o.field] = _copy(o.value);
     }
     return kept;
@@ -211,16 +218,23 @@ abstract final class PrefabExpander {
         out.add({
           'name': entry['name'],
           'parentName': entry['parentName'],
-          if (entry['parentTarget'] != null) 'parentTarget': entry['parentTarget'],
+          if (entry['parentTarget'] != null)
+            'parentTarget': entry['parentTarget'],
           if (entry['enabled'] == false) 'enabled': false,
           'components': <Object?>[],
-          'prefabRef': {'instance': at, 'path': '', 'block': jsonCopy(block), 'missing': instance.path},
+          'prefabRef': {
+            'instance': at,
+            'path': '',
+            'block': jsonCopy(block),
+            'missing': instance.path,
+          },
         });
         continue;
       }
-      final home = expand(PrefabInstance(path: instance.path), resolve)
-          ?.first
-          .componentOf('TransformComponent');
+      final home = expand(
+        PrefabInstance(path: instance.path),
+        resolve,
+      )?.first.componentOf('TransformComponent');
       final index = <String, int>{};
       for (final n in nodes) {
         index[n.path] = out.length;
@@ -228,7 +242,8 @@ abstract final class PrefabExpander {
         out.add({
           'name': top ? entry['name'] : n.name,
           if (top) 'parentName': entry['parentName'],
-          if (top && entry['parentTarget'] != null) 'parentTarget': entry['parentTarget'],
+          if (top && entry['parentTarget'] != null)
+            'parentTarget': entry['parentTarget'],
           if (!top && index[n.parent] != null) 'parentIndex': index[n.parent],
           if (top ? entry['enabled'] == false : !n.enabled) 'enabled': false,
           'components': n.components,
@@ -276,7 +291,10 @@ abstract final class PrefabExpander {
       final entry = Map<String, dynamic>.of(entries[i])
         ..remove('prefabRef')
         ..remove('parentInside');
-      if (entries[i]['parentInside'] case {'instance': final int top, 'path': final String path}) {
+      if (entries[i]['parentInside'] case {
+        'instance': final int top,
+        'path': final String path,
+      }) {
         entry
           ..['parentName'] = entries[top]['name']
           ..['parentTarget'] = path;
@@ -341,7 +359,11 @@ abstract final class PrefabCollapse {
   /// The top entity's name and switch are the scene entry's, not changes.
   /// Entities in [current] the prefab does not make are not part of the
   /// instance: whoever saves keeps them as entities of their own.
-  static PrefabInstance diff(String path, List<PrefabNode> made, List<PrefabNode> current) {
+  static PrefabInstance diff(
+    String path,
+    List<PrefabNode> made,
+    List<PrefabNode> current,
+  ) {
     final now = {for (final n in current) n.path: n};
     final removed = <String>[];
     final overrides = <PrefabOverride>[];
@@ -370,7 +392,10 @@ abstract final class PrefabCollapse {
         for (final c in n.components)
           if (!links.contains(c['type'])) c['type'] as String: c,
       };
-      final off = [for (final type in before.keys) if (!after.containsKey(type)) type];
+      final off = [
+        for (final type in before.keys)
+          if (!after.containsKey(type)) type,
+      ];
       if (off.isNotEmpty) takenOff[m.path] = off;
       for (final MapEntry(key: type, value: c) in after.entries) {
         final was = before[type];
@@ -383,7 +408,12 @@ abstract final class PrefabCollapse {
         for (final MapEntry(:key, :value) in fields.entries) {
           if (!_same(value, wasFields[key])) {
             overrides.add(
-              PrefabOverride(target: m.path, component: type, field: '$key', value: _copy(value)),
+              PrefabOverride(
+                target: m.path,
+                component: type,
+                field: '$key',
+                value: _copy(value),
+              ),
             );
           }
         }
