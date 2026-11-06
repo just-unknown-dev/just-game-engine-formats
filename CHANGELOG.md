@@ -1,13 +1,59 @@
 ## 0.3.0
 
-- **Scene format 11** (`V10ToV11`): every component's name ends in `Component`, tagged `2D` or `3D` when it has both versions; `V10ToV11.renames` lists the engine's, old name → new. The step renames each component's `type` and the types a prefab instance names (`overrides`, `addedComponents`, `removedComponents`). A package renames its own with `MigrationHooks.renamedTypes`.
-- **Scene format 11 renames fields too** (`V10ToV11.renamedFields`, `V10ToV11.renameFields`): a field a 2-D/3-D twin also has takes the twin's name (a 2-D light's `colour` is `color` and its `castsShadows` `castShadows`), a sound's `is3d` is `is3D`, and a timeline trigger's `onEnter` and `onExit` are `enterAction` and `exitAction`. The 2-D material values an entity's `overrides` key (on `Material2DComponent` and `ScreenMaterialComponent`) are keyed as 2-D material format 2 keys them (`V10ToV11.renameMaterial2DKeys`: `tint.colour` is `tint.color`). What a prefab instance changes or adds is renamed the same way (`V10ToV11.renameInPrefab`), so prefab files migrate with their scenes (`PrefabFile.migrated`).
-- **Timeline format 3** (`TimelineV2ToV3`): a track keys a renamed component, and a renamed field, by its new name.
+### Breaking
+
+- **Scene format 11**: every component's name ends in `Component`, tagged `2D` or `3D` when it has both versions; `SceneFormat.renamedComponents` lists the engine's, old name → new. Some fields are renamed too (`SceneFormat.renamedFields`): a field a 2-D/3-D twin also has takes the twin's name (a 2-D light's `colour` is `color` and its `castsShadows` `castShadows`), a sound's `is3d` is `is3D`, and a timeline trigger's `onEnter` and `onExit` are `enterAction` and `exitAction`. A scene older than v11 is renamed as it migrates: each component's `type` and fields, and what a prefab instance names (`overrides`, `addedComponents`, `removedComponents`), so prefab files migrate with their scenes (`PrefabFile.migrated`). The 2-D material values an entity's `overrides` key (on `Material2DComponent` and `ScreenMaterialComponent`) are keyed as 2-D material format 2 keys them: `tint.colour` is `tint.color`.
+- **Timeline format 3**: a track keys a renamed component, and a renamed field, by its new name.
 - **2-D material files are format 2** (`Material2DFile.formatVersion`): a colour value is keyed `color` (`tint.color`, `outline.color`, `dissolve.edgeColor`), as in a 3-D material file. A format 1 file (`colour`, `edgeColour`) still reads, its values renamed as it loads (`Material2DFile.format1Names`), and is written as format 2. The colour effects' editor category is `color`.
-- **Breaking**: `MaterialFile`, `MaterialKind`, `MaterialAlpha` and `MaterialUv` are `Material3DFile`, `Material3DKind`, `Material3DAlpha` and `Material3DUv` (file `material_3d_file.dart`), the twins of `Material2DFile` and `Material2DKind`. The `*.material.json` format is unchanged (format 1).
-- **Breaking**: `MigrationResult` is `SceneMigrationResult`, what `SceneFormat.migrateWithReport` returns: it is a scene's, and the old name clashed with just_database's.
-- **Breaking**: `Material2DValue.colour` is `Material2DValue.color`, and `Material2DFile.colour(key)` is `color(key)`.
-- `PrefabFile.migrated` also brings what the file's instances of other prefabs change up to date, not only its components.
+- **The migration steps are internal.** `V0ToV1` … `V10ToV11`, `SceneMigration`, `SceneMigrations`, `TimelineV1ToV2`, `TimelineV2ToV3`, `TimelineMigration`, `TimelineFormat.chain` and `MigrationRun` are no longer exported: migrate through `SceneFormat.migrate` and `TimelineFormat.migrate`. The engine's renames of format 11 are `SceneFormat.renamedComponents` and `SceneFormat.renamedFields`.
+- Renamed, old → new:
+  - `MaterialFile`, `MaterialKind`, `MaterialAlpha`, `MaterialUv` → `Material3DFile`, `Material3DKind`, `Material3DAlpha`, `Material3DUv` (file `material_3d_file.dart`), the twins of `Material2DFile` and `Material2DKind`. The `*.material.json` format is unchanged (format 1).
+  - `MaterialFile.isMaterialPath` → `Material3DFile.isMaterial3DPath`, beside `Material2DFile.isMaterial2DPath`.
+  - `MigrationResult` → `SceneMigrationResult`, what `SceneFormat.migrateWithReport` returns: it is a scene's, and the old name clashed with just_database's.
+  - `Material2DValue.colour` → `Material2DValue.color`, and `Material2DFile.colour(key)` → `color(key)`.
+  - `TagsFile.parse` → `TagsFile.read`, and `PhysicsLayersFile.parse` → `PhysicsLayersFile.read`: they take decoded JSON, and every other `parse` takes text.
+  - `LayerEntry` → `PhysicsLayerEntry`: a physics layer, beside map and render layers.
+  - `PrefabExpander.apply` → `PrefabExpander.applyChanges`, unlike `PrefabApply.apply` (an instance into its prefab file).
+  - `PrefabExpander.collapseScene` → `PrefabCollapse.collapseScene`: collapsing is in one place.
+- `PrefabInstance.addedComponents` is keyed by the entity a component goes on — `Map<String, List<Map<String, dynamic>>>`, one component of each type per entity — not by a `'target|type'` string. `PrefabInstance.added(target)` and `PrefabInstance.addedKey` are gone: read `addedComponents[target]`. The saved form is unchanged.
+- `SceneMigrationResult.migrated` is a field the constructor takes (`migrated:`), not worked out from the versions: a scene of the current version can change too (see Added).
+- Every `versionOf` takes a `Map`: `SceneFormat`, `TimelineFormat`, `AnimatorGraph`, `TagsFile` and `PhysicsLayersFile` took a `Map<String, dynamic>`, as the prefab and material files did not.
+
+### Added
+
+- **A package's renamed components are applied on every load, whatever the file's version.** `MigrationHooks.renamedTypes` ran only in the step from v10 to v11, so a scene saved at format 11 never saw a kit's later rename, and stopped loading. Now `SceneFormat.migrate` renames, after the steps and at any version, each component, what a prefab instance names and what the timelines a scene keeps inline key; `PrefabFile.migrated` does the same for a prefab file, and `TimelineFormat.migrate` for each track of a timeline. Renames chain (`A → B`, later `B → C`: both load as `C`); names that loop are a `StateError`. README, "Renaming a saved component", says how a kit uses it.
+- `MigrationHooks.renamedFields`: a package's renamed fields, by component (its name now), old name → new, applied with its renamed types — to a component's fields, keeping their order, to the fields a prefab instance changes, and to the field a track keys.
+- `SceneFormat.renamedComponents` and `SceneFormat.renamedFields`: the engine's renames of format 11, for a tool that keeps component names outside a scene (a mesh library's shapes).
+- `SceneFormat.renameComponents(json, hooks:)`: what every load does after the steps — a package's renames, and inline timelines brought up to date — for any file that lists entities as a scene does (an interface screen's `.ui.json`), whatever its version.
+- `TagsFile.toJson`, `PhysicsLayersFile.toJson` and `PhysicsLayerEntry.toJson`: the project files written as the engine writes them, so the engine can read and write both through this package rather than parse them again.
+- `EditorHeartbeat`: the editor's heartbeat file (`.dart_tool/just_core_cli/editor.lock`), its beat interval and stale time, its text (`encode`, `decode`) and `isStale(now)`. The editor writes it and `just_game_engine_cli` reads it through this one class; each kept the path and the timings in a constant of its own. The file is now JSON, `{"pid", "beat"}`, the beat written into it: `decode` reads a file without one (an older editor's bare process ID) by when it was last written, as before.
+- `PrefabNode.copy`.
+- A dependency on `meta`, for `@internal`.
+
+### Changed
+
+- `SceneFormat.migrate` returns the input itself only when nothing changes; a current scene that names a package's renamed component comes back renamed, as a copy, with `SceneMigrationResult.migrated` true. A timeline a scene keeps inline is brought to the current timeline format whatever the scene's version.
+- `TimelineFormat.migrate` renames a package's components and fields in the tracks of a current timeline too, returning the input itself when there are none.
+- `PrefabFile.migrated` runs the migration whatever the prefab's scene format, so a current prefab takes a package's renames, and returns the file itself when nothing changed. It also brings what the file's instances of other prefabs change up to date, not only its components.
+- `TagsFile.read` reads a tag listed twice once, the first time, as the engine keeps it.
+- `PrefabExpander.expandScene` and `PrefabCollapse.collapseScene` make each prefab once per call, however many instances place it, and give each instance copies of its own.
+- `lib/src` has one folder per feature, each with a barrel, in layers (`foundation`; `material`, `animator`, `project`, `migration`; `timeline`; `scene`; `prefab`), with no import loop between them, and what no barrel exports is `@internal`. The scene steps are a file each (`scene/migrations/`), the animator graph, the project files and the prefab files are split by subject, and `MigrationHooks` moved to `migration/`. Code that imports the public library sees no change beyond the names above.
+- `Material2DParam.animatable` says what it means: the game changes such a value per entity from code, and a number or a pair also from the Timeline.
+
+### Fixed
+
+- Applying an instance that deleted a nested prefab instance (`PrefabApply.apply`) wrote "the nested instance removes its own top" instead of removing it. Every later expansion of that prefab threw `StateError`, and no scene placing it would load. Apply now removes the nested instance with what is under it, and a file written that way before reads with the instance gone (`PrefabExpander`).
+- A prefab whose components are in a newer scene format (`sceneFormat` above `SceneFormat.current`) is refused with `UnsupportedFormatVersionException`, instead of being read, and saved again, as current. A `sceneFormat` that is not a whole number from 0 up is a `FormatException`; it was truncated.
+- A v10 scene's inline timelines came out of migration still at timeline format 2, so a package's renamed components never reached their tracks, and the next save made the old names permanent. They are brought to the current timeline format with the packages' renames, in a scene's components and in what its prefab instances change and add.
+- `MaterialChain` refused a chain of exactly `maxDepth` (16) parents, saying it had more.
+- A field scene format 11 renames moved to the end of its component, and the old key stayed beside the new one when a file had both. A renamed field keeps its place now, and the stale key goes.
+- A `PrefabInstance` built in code with added components no longer throws a `RangeError` when written (`toJson`): they are filed by target now, with no key to take apart.
+- A layered `Material3DFile` with an empty layer slot (`""`, a vertex colour's channel left empty, as the editor saves it) is no longer refused: `validate()` takes the slot for no layer and only says a layered material has none when every slot is empty, and `paths` leaves the slot out.
+
+### Removed
+
+- `PrefabInstance.added` and `PrefabInstance.addedKey` (see Breaking).
+- The exports of the migration steps, `MigrationRun` and `TimelineFormat.chain` (see Breaking).
 
 ## 0.2.0
 

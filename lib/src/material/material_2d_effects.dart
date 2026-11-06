@@ -40,6 +40,9 @@ enum Material2DValue {
 
 /// One value of a [Material2DEffect].
 final class Material2DParam {
+  /// A value saved as [name], shown as [label], of [type], at [fallback]
+  /// when a file does not say; [min], [max], [unit], [choices] and
+  /// [maxItems] as its type needs them.
   const Material2DParam(
     this.name,
     this.label,
@@ -58,6 +61,7 @@ final class Material2DParam {
   /// What a person calls it.
   final String label;
 
+  /// What kind of value it holds, and how a file saves it.
   final Material2DValue type;
 
   /// Its value when a file does not say, in the shape a file saves it.
@@ -75,8 +79,9 @@ final class Material2DParam {
   /// [Material2DValue.stops] and [Material2DValue.swaps]: the most entries.
   final int maxItems;
 
-  /// Whether the game can change it while it runs — per entity, from code
-  /// and the Timeline.
+  /// Whether the game can change it while it runs, per entity: from code;
+  /// a number or a pair also from the Timeline (a colour is changed from
+  /// code only).
   bool get animatable =>
       type == Material2DValue.number ||
       type == Material2DValue.color ||
@@ -85,6 +90,9 @@ final class Material2DParam {
 
 /// A switch in a 2-D material: off unless the file turns it on.
 final class Material2DEffect {
+  /// The effect saved as [id], shown as [label] in [group], with [params];
+  /// for the [kinds] of material it works on, doing what [description]
+  /// says.
   const Material2DEffect(
     this.id,
     this.label,
@@ -104,6 +112,7 @@ final class Material2DEffect {
   /// `screen`.
   final String group;
 
+  /// Its values, in the order an editor shows them.
   final List<Material2DParam> params;
 
   /// The kinds of material it works on.
@@ -127,6 +136,7 @@ const _screen = {Material2DKind.screen};
 /// Every effect a 2-D material can switch on, in the order a material
 /// applies them (and a file saves them).
 abstract final class Material2DEffects {
+  /// Every effect, in the order they are applied.
   static const List<Material2DEffect> all = [
     // ── Moving the picture ──────────────────────────────────────────────
     Material2DEffect('wave', 'Wave', 'motion', [

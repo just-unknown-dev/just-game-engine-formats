@@ -4,8 +4,9 @@
 /// `dart:ui`, no `dart:io` — so the engine, the editor and the `just`
 /// command-line tool all migrate and check files with the same code:
 ///
-/// - [SceneFormat]: the scene format's version and its migration chain
-///   ([SceneMigrations]), with the packages' own rules as [MigrationHooks].
+/// - [SceneFormat]: the scene format's version and its migration, with the
+///   packages' own rules as [MigrationHooks] — among them their renamed
+///   components, applied on every load whatever a file's version.
 /// - [TimelineFormat]: the same for timelines.
 /// - [AnimatorGraph]: the `.animator.json` state machine.
 /// - [Material2DFile]: a `.material2d.json` effect stack that 2-D sprites,
@@ -22,24 +23,19 @@
 /// - [SceneStarters], [SceneManifest] and [SceneNames]: what a new level
 ///   starts from, the play order in `scenes.json`, and the naming rules.
 /// - [TagsFile] and [PhysicsLayersFile]: the project's tags and physics
-///   layers, read as the engine reads them.
+///   layers, read and written for the engine, the editor and `just` alike.
+/// - [EditorHeartbeat]: the file the editor writes while it has a project
+///   open, which `just` reads before it writes scenes.
 ///
-/// `just_game_engine` re-exports all of it, so a game imports the engine as
-/// before.
+/// `just_game_engine` re-exports what a game uses, so a game imports the
+/// engine as before.
 library;
 
-export 'src/animator/animator_graph.dart';
-export 'src/foundation/unsupported_format_version.dart';
-export 'src/material/material_2d_file.dart';
-export 'src/material/material_chain.dart';
-export 'src/material/material_3d_file.dart';
-export 'src/prefab/prefab_apply.dart';
-export 'src/prefab/prefab_expander.dart';
-export 'src/prefab/prefab_file.dart';
-export 'src/project/project_files.dart';
-export 'src/scene/migration_hooks.dart';
-export 'src/scene/scene_format.dart';
-export 'src/scene/scene_manifest.dart';
-export 'src/scene/scene_migrations.dart';
-export 'src/scene/scene_starters.dart';
-export 'src/timeline/timeline_format.dart';
+export 'src/animator/animator.dart';
+export 'src/foundation/foundation.dart';
+export 'src/material/material.dart';
+export 'src/migration/migration.dart';
+export 'src/prefab/prefab.dart';
+export 'src/project/project.dart';
+export 'src/scene/scene.dart';
+export 'src/timeline/timeline.dart';

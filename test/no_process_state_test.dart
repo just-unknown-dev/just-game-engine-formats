@@ -15,9 +15,9 @@ import 'package:test/test.dart';
 
 /// `path:field` → why it may be static.
 const Map<String, String> _allowed = {
-  'scene/migration_hooks.dart:none': 'frozen, empty hooks',
-  'scene/scene_manifest.dart:_shape': 'a RegExp',
-  'scene/scene_migrations.dart:_core':
+  'migration/migration_hooks.dart:none': 'frozen, empty hooks',
+  'scene/scene_names.dart:_shape': 'a RegExp',
+  'scene/migrations/v0_to_v1.dart:_core':
       "the engine's own v0 rules; private, never written",
   'animator/animator_graph.dart:_indexes':
       'an Expando: per-graph index, weakly held',

@@ -53,6 +53,8 @@ enum Material3DAlpha {
 /// ([overrides], by JSON key); everything else comes from the parent. Read
 /// one through [MaterialChain] (or [resolve]) before drawing with it.
 final class Material3DFile {
+  /// A material with every value given, or its default: a white, rough,
+  /// solid, lit surface with no maps, and no parent.
   const Material3DFile({
     this.kind = Material3DKind.lit,
     this.color = 0xFFFFFFFF,
@@ -138,6 +140,7 @@ final class Material3DFile {
     'rotation',
   ];
 
+  /// Lit, or layered from other materials.
   final Material3DKind kind;
 
   /// The base colour (ARGB, sRGB); multiplies [colorMap].
@@ -146,8 +149,10 @@ final class Material3DFile {
   /// How metal (0-1) and how rough (0-1); multiply [metalRoughMap].
   final double metallic, roughness;
 
-  /// The glow colour (ARGB, sRGB) and how strong it is.
+  /// The glow colour (ARGB, sRGB).
   final int emission;
+
+  /// How strong [emission] glows.
   final double emissionStrength;
 
   /// How it treats what is behind it.
@@ -185,10 +190,12 @@ final class Material3DFile {
   /// How far the maps are turned, in degrees.
   final double rotation;
 
+  /// How the maps are laid over a surface.
   final Material3DUv uv;
 
   /// [Material3DKind.layered]: the materials blended, by path, at most
   /// [maxLayers]: weighed by a mesh's vertex red, green, blue and alpha.
+  /// An empty path is a slot left empty — no layer on that channel.
   final List<String> layers;
 
   /// The material this one is a variant of, by path; empty for none.
@@ -201,8 +208,8 @@ final class Material3DFile {
   /// Whether it is a variant of another material.
   bool get isVariant => parent.isNotEmpty;
 
-  /// Whether [path] names a material file.
-  static bool isMaterialPath(String path) =>
+  /// Whether [path] names a 3-D material file.
+  static bool isMaterial3DPath(String path) =>
       path.toLowerCase().endsWith(ending);
 
   /// What is wrong with it, for a person; empty when nothing is. Never
@@ -230,13 +237,16 @@ final class Material3DFile {
     if (opacity < 1 && alpha != Material3DAlpha.blend)
       'Its opacity is ${_shown(opacity)}, which only counts when it blends '
           '("alpha": "blend").',
-    if (kind == Material3DKind.layered && layers.isEmpty)
+    // An empty slot is no layer: a slot is a vertex colour's channel, so one
+    // left empty between others is meant.
+    if (kind == Material3DKind.layered && layers.every((l) => l.isEmpty))
       'A layered material blends layers, and this one has none.',
     if (layers.length > maxLayers)
       'It blends ${layers.length} layers; at most $maxLayers are drawn.',
     for (final layer in layers)
-      if (!isMaterialPath(layer)) 'Layer "$layer" is not a $ending file.',
-    if (isVariant && !isMaterialPath(parent))
+      if (layer.isNotEmpty && !isMaterial3DPath(layer))
+        'Layer "$layer" is not a $ending file.',
+    if (isVariant && !isMaterial3DPath(parent))
       'Its parent "$parent" is not a $ending file.',
     for (final key in overrides)
       if (!keys.contains(key))
@@ -406,7 +416,8 @@ final class Material3DFile {
       emissionMap,
     ])
       if (p.isNotEmpty) p,
-    ...layers,
+    for (final l in layers)
+      if (l.isNotEmpty) l,
     if (isVariant) parent,
   ];
 
@@ -478,6 +489,7 @@ final class Material3DFile {
   Material3DFile withoutOverride(String key) =>
       copyWith(overrides: {...overrides}..remove(key));
 
+  /// A copy with the values given replaced.
   Material3DFile copyWith({
     Material3DKind? kind,
     int? color,

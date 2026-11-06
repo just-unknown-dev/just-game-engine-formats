@@ -1,5 +1,9 @@
+/// An editor's Apply: what an instance changes, written into its prefab.
+library;
+
 import '../foundation/json_reading.dart';
 import 'prefab_file.dart';
+import 'prefab_instance.dart';
 
 /// Writes what an instance changes into its prefab, so that every instance
 /// has it: an editor's Apply.
@@ -36,6 +40,13 @@ abstract final class PrefabApply {
 
     final gone = <String>{};
     for (final path in changes.removed) {
+      // A bare id is the entity itself, a nested instance too: it goes,
+      // with what is under it. Only a path inside a nested prefab goes into
+      // that instance's own removals.
+      if (!path.contains('/')) {
+        if (entities.containsKey(path)) gone.add(path);
+        continue;
+      }
       final at = find(path);
       if (at == null) continue;
       final (entity, inner) = at;
@@ -80,21 +91,22 @@ abstract final class PrefabApply {
         case null:
       }
     }
-    for (final MapEntry(:key, :value) in changes.addedComponents.entries) {
-      final target = key.substring(0, key.lastIndexOf('|'));
-      switch (find(target)) {
-        case (final e, null):
-          e.components
-            ..removeWhere((c) => c['type'] == value['type'])
-            ..add(jsonCopy(value));
-        case (final e, final String inner):
-          e.addedComponents[PrefabInstance.addedKey(
-            inner,
-            value['type'] as String,
-          )] = jsonCopy(
-            value,
-          );
-        case null:
+    for (final MapEntry(key: target, value: list)
+        in changes.addedComponents.entries) {
+      final at = find(target);
+      for (final value in list) {
+        switch (at) {
+          case (final e, null):
+            e.components
+              ..removeWhere((c) => c['type'] == value['type'])
+              ..add(jsonCopy(value));
+          case (final e, final String inner):
+            PrefabInstance.putComponent(
+              e.addedComponents[inner] ??= [],
+              jsonCopy(value),
+            );
+          case null:
+        }
       }
     }
     for (final o in changes.overrides) {
@@ -105,7 +117,7 @@ abstract final class PrefabApply {
             final fields = c['fields'];
             (fields is Map<String, dynamic>
                 ? fields
-                : (c['fields'] = <String, dynamic>{}))[o.field] = _copy(
+                : (c['fields'] = <String, dynamic>{}))[o.field] = copyJsonValue(
               o.value,
             );
           }
@@ -122,7 +134,7 @@ abstract final class PrefabApply {
                 target: inner,
                 component: o.component,
                 field: o.field,
-                value: _copy(o.value),
+                value: copyJsonValue(o.value),
               ),
             );
         case null:
@@ -178,7 +190,13 @@ final class _Editable {
         ], e.prefab)
         ..overrides.addAll(e.prefab?.overrides ?? const [])
         ..removed.addAll(e.prefab?.removed ?? const [])
-        ..addedComponents.addAll(e.prefab?.addedComponents ?? const {})
+        ..addedComponents.addAll({
+          for (final x
+              in (e.prefab?.addedComponents ??
+                      const <String, List<Map<String, dynamic>>>{})
+                  .entries)
+            x.key: [...x.value],
+        })
         ..removedComponents.addAll({
           for (final x
               in (e.prefab?.removedComponents ?? const <String, List<String>>{})
@@ -196,7 +214,7 @@ final class _Editable {
   final PrefabInstance? block;
   final List<PrefabOverride> overrides = [];
   final List<String> removed = [];
-  final Map<String, Map<String, dynamic>> addedComponents = {};
+  final Map<String, List<Map<String, dynamic>>> addedComponents = {};
   final Map<String, List<String>> removedComponents = {};
   final Map<String, String> names = {};
   final Map<String, bool> enabledOf = {};
@@ -220,9 +238,3 @@ final class _Editable {
           ),
   );
 }
-
-Object? _copy(Object? value) => switch (value) {
-  Map() => jsonCopy(value),
-  List() => [for (final v in value) _copy(v)],
-  _ => value,
-};

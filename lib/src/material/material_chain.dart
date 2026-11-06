@@ -8,6 +8,8 @@ import 'material_3d_file.dart';
 /// A material file with every parent laid under it, and what went wrong on
 /// the way.
 final class ResolvedMaterial<T> {
+  /// The resolved [value], the [chain] of files it was made from and the
+  /// [problems] met on the way.
   const ResolvedMaterial(this.value, this.chain, this.problems);
 
   /// What to draw with: no parent any more.
@@ -24,7 +26,8 @@ final class ResolvedMaterial<T> {
 
 /// Walks a variant's parents and lays each file over the one before.
 abstract final class MaterialChain {
-  /// The most parents followed before it counts as a loop.
+  /// The most parents followed: a chain with more is cut there, and says
+  /// so.
   static const int maxDepth = 16;
 
   /// [path]'s material with its parents resolved. [read] gives a file by
@@ -68,7 +71,9 @@ abstract final class MaterialChain {
         problems.add('Its parents loop: ${[...chain, at].join(' → ')}.');
         break;
       }
-      if (chain.length == maxDepth) {
+      // The asked-for file and [maxDepth] parents are read; one more is
+      // too many.
+      if (chain.length > maxDepth) {
         problems.add('It has more than $maxDepth parents.');
         break;
       }

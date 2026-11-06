@@ -4,8 +4,6 @@ import '../foundation/json_reading.dart';
 import '../foundation/unsupported_format_version.dart';
 import 'material_2d_effects.dart';
 
-export 'material_2d_effects.dart';
-
 /// A 2-D material saved in its own file (`*.material2d.json`): effects for
 /// sprites, shapes and tile layers ([Material2DKind.sprite]), or for the
 /// whole frame from a camera ([Material2DKind.screen]).
@@ -28,6 +26,9 @@ export 'material_2d_effects.dart';
 /// parent's except those it gives. Read one through [MaterialChain] (or
 /// [resolve]) before drawing with it.
 final class Material2DFile {
+  /// A [kind] material switching [effects] on (or, in a variant of
+  /// [parent], off) with the [values] it gives; a sprite material with
+  /// nothing on by default.
   const Material2DFile({
     this.kind = Material2DKind.sprite,
     this.parent = '',
@@ -42,7 +43,7 @@ final class Material2DFile {
 
   /// The values format 1 named otherwise: its name → format 2's. A scene
   /// saved before format 11 keys an entity's own values (its overrides) the
-  /// same way; `V10ToV11` renames them too.
+  /// same way, and they are renamed as it migrates (`SceneFormat.migrate`).
   static const Map<String, String> format1Names = {
     'colour': 'color',
     'edgeColour': 'edgeColor',
@@ -61,6 +62,7 @@ final class Material2DFile {
     '.gif',
   ];
 
+  /// What it is put on: a sprite, shape or tile layer, or the whole frame.
   final Material2DKind kind;
 
   /// The material this one is a variant of, by path; empty for none.
@@ -461,6 +463,7 @@ final class Material2DFile {
     },
   );
 
+  /// A copy with its [kind] or [parent] replaced; effects and values kept.
   Material2DFile copyWith({Material2DKind? kind, String? parent}) =>
       _with(kind: kind, parent: parent);
 
