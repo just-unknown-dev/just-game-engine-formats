@@ -8,7 +8,8 @@ The engine, the editor and the `just` command-line tool all use this package, so
 |---|---|---|
 | `SceneFormat` | `*.scene.json`, with the packages' own rules as `MigrationHooks` | 11 |
 | `TimelineFormat` | `*.timeline.json`, and the timelines a scene keeps inline | 3 |
-| `AnimatorGraph` | `*.animator.json` | 2 |
+| `AnimatorGraph` | `*.animator.json`: layers, machines, states, transitions, blend trees, events and drivers | 3 |
+| `AnimatorOverrideSet` | `*.animoverride.json`: a graph's logic with other clips | 1 |
 | `PrefabFile` | `*.prefab.json`, with `PrefabInstance`, `PrefabExpander`, `PrefabCollapse` and `PrefabApply` | 1 |
 | `Material3DFile` | `*.material.json` | 1 |
 | `Material2DFile` | `*.material2d.json`, with `Material2DEffects` | 2 |

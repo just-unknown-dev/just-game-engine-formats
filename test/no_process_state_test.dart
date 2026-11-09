@@ -21,6 +21,10 @@ const Map<String, String> _allowed = {
       "the engine's own v0 rules; private, never written",
   'animator/animator_graph.dart:_indexes':
       'an Expando: per-graph index, weakly held',
+  'animator/animator_graph.dart:_bases':
+      "an Expando: each graph's base machine, weakly held",
+  'animator/animator_machine.dart:_indexes':
+      'an Expando: per-machine index, weakly held',
 };
 
 /// Every `static` field under lib/src that is not `const`, as `path:name`.

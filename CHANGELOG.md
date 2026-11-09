@@ -1,3 +1,24 @@
+## 0.4.0
+
+Animator graph format 3, for the Animator (`just_animator_editor`): Unity's layers, sub-state machines, transition settings and state behaviours, and Unreal's conduits, state aliases, notifies, montages and root motion. All of it optional and additive: a graph that uses none of it is written as version 1 or 2, byte for byte as before.
+
+### Added
+
+- **Animator graph format 3** (`AnimatorGraph.formatVersion` is 3):
+  - `AnimatorLayer` (`AnimatorGraph.layers`): a machine over the base layer, by `weight` or `weightParam`, `override` or `additive` (`AnimatorLayerBlending`), through an `AnimatorMask` of bones; or a `slot`, which runs no states and plays the actions game code starts on it. `allLayers`, `layerAt`, `withLayer`, `withBase`, `baseLayerName`.
+  - `AnimatorGraph.rootMotion` (`AnimatorRootMotion`: a `bone`, and `AnimatorRootMotionMode.horizontal` or `full`): the graph's 3-D clips move the character by how far that bone travels.
+  - `AnimatorMachine`: a machine's states, sub-machines (`machines`), `conduits` (`AnimatorConduit`), `aliases` (`AnimatorAlias`, a scoped Any State), `entryTransitions` (`AnimatorEntryTransition`, conditional entry) and `comments` (`AnimatorComment`). The base layer's are the graph's own fields (`AnimatorGraph.base`). Paths lead through sub-machines (`Locomotion/run`: `resolve`, `stateAt`, `machineAt`, `allStates`); a name holding `/` is found whole first. `transitionsFrom` (priority, then listed order; muted ones left out, solo ones only while one is), `anyTransitions`, `aliasesCovering`, `entryOrder`, `entryName`, `renameAt`, `updateAt`, `validate`.
+  - `AnimatorState`: `empty` (plays nothing, so the layers below show), `speedParam`, `cycleOffset` and `cycleOffsetParam`, `tags`, `events` (`AnimatorEvent`, `signal` to reach the engine's named signals), `windows` (`AnimatorWindow`, open for a stretch of the clip), `drivers` (`AnimatorDriver`: set, add, random or copy a parameter on entering or leaving) and `behaviours` (`AnimatorStateBehaviour`: game code registered by id, with its `params` — Unity's StateMachineBehaviour). `parameters`, `clips`, `renameParameters`, `mapClips`.
+  - `AnimatorTransition`: `toExit`, `offset`, `durationMode` (`AnimatorDurationMode`), `curve` (`AnimatorCurve`), `mute`, `solo`, `exitEveryLoop` (Unity's per-loop exit time, opt-in), `interruption` (`AnimatorInterruption`; `legacy` is what a transition that doesn't say does, as before) with `orderedInterruption`, and `canTransitionToSelf`. `to` may name a sub-machine, a conduit or a path into a sub-machine.
+  - `AnimatorBlendTree.mode` (`AnimatorBlendMode`): `simpleDirectional`, `freeformDirectional` and `freeformCartesian` (gradient band interpolation), and `direct` (each motion weighted by its own `AnimatorBlendMotion.parameter`). A motion can hold a nested `tree`. `weightsOf`, `leaves` (`AnimatorBlendLeaf`: nested trees taken apart), `parameters`, `clips`, `renameParameters`, `mapClips`.
+  - `AnimatorGraph`: `neededVersion` (the lowest version that holds it), `renameParameter` and `renameNode` (every reference and path follows), `mapClips`, `usedParameters`, `clips`; `validate` checks layers, machines, conduits, aliases, events, windows, drivers and that one layer at most plays timelines.
+- **`AnimatorOverrideSet`** (`*.animoverride.json`, format 1): a graph's logic with other clips (`clips`, `clipFor`, `applyTo`), Unity's Animator Override Controller; `isOverrideSet`.
+- **`AnimatorAction`** (`*.animaction.json`, format 1): a clip game code plays on a slot layer over what the states are doing — Unreal's montage: `speed`, `fadeIn`, `fadeOut`, a default `slot`, `sections` (`AnimatorActionSection`: named stretches that go on to the `next`, or `loop`, for combos and holds), `events`, `windows` and `tags`. `state` (what it plays as), `sectionNamed`, `validate`, `isAction`.
+
+### Deprecated
+
+- `AnimatorGraph.usesVersion2`: use `neededVersion >= 2`.
+
 ## 0.3.0
 
 ### Breaking

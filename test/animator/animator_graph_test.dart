@@ -37,7 +37,7 @@ void main() {
     () {
       final text = _v1.encode();
       expect(jsonDecode(text)['version'], 1);
-      expect(_v1.usesVersion2, isFalse);
+      expect(_v1.neededVersion, 1);
       // Read and written again: the same bytes.
       expect(AnimatorGraph.parse(text).encode(), text);
     },
@@ -64,7 +64,7 @@ void main() {
           const AnimatorTransition(from: 'idle', to: 'move', duration: 0.25),
         ],
       );
-      expect(graph.usesVersion2, isTrue);
+      expect(graph.neededVersion, 2);
       final text = graph.encode();
       expect(jsonDecode(text)['version'], 2);
       final back = AnimatorGraph.parse(text);
@@ -138,7 +138,10 @@ void main() {
 
   test('a graph from a newer engine is refused', () {
     expect(
-      () => AnimatorGraph.fromJson({'version': 3, 'states': <Object>[]}),
+      () => AnimatorGraph.fromJson({
+        'version': AnimatorGraph.formatVersion + 1,
+        'states': <Object>[],
+      }),
       throwsA(isA<UnsupportedFormatVersionException>()),
     );
   });
