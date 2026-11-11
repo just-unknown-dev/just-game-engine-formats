@@ -26,6 +26,9 @@
 ///   layers, read and written for the engine, the editor and `just` alike.
 /// - [EditorHeartbeat]: the file the editor writes while it has a project
 ///   open, which `just` reads before it writes scenes.
+/// - [ClipRef], [HumanoidBone] and [RigFile]: clips named across model
+///   files (`path#clip`), the humanoid bone set, and a model's rig
+///   (`<model>.rig.json`) that retargeting and bone masks read.
 ///
 /// `just_game_engine` re-exports what a game uses, so a game imports the
 /// engine as before.
@@ -38,4 +41,6 @@ export 'src/migration/migration.dart';
 export 'src/prefab/prefab.dart';
 export 'src/project/project.dart';
 export 'src/scene/scene.dart';
+export 'src/skeleton/skeleton.dart';
+export 'src/skeleton2d/skeleton2d.dart';
 export 'src/timeline/timeline.dart';

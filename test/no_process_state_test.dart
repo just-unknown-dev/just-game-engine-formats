@@ -25,6 +25,8 @@ const Map<String, String> _allowed = {
       "an Expando: each graph's base machine, weakly held",
   'animator/animator_machine.dart:_indexes':
       'an Expando: per-machine index, weakly held',
+  'skeleton/humanoid_bone.dart:_byKey':
+      "the enum's values by name, built once; private, never written",
 };
 
 /// Every `static` field under lib/src that is not `const`, as `path:name`.

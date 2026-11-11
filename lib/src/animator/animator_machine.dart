@@ -502,6 +502,12 @@ class AnimatorMachine {
   /// Every clip its states can play, its sub-machines' included.
   Set<String> get clips => {for (final s in allStates) ...s.state.clips};
 
+  /// Every clip it can play as its states play them, mirrored where they
+  /// say ([AnimatorState.playedClips]).
+  Set<String> get playedClips => {
+    for (final s in allStates) ...s.state.playedClips,
+  };
+
   /// A copy with [rename] applied to every parameter it reads or writes,
   /// all the way down.
   AnimatorMachine renameParameters(String Function(String) rename) {

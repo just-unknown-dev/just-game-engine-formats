@@ -219,6 +219,12 @@ class AnimatorGraph {
   /// Every clip its layers' states can play, each once.
   Set<String> get clips => {for (final l in allLayers) ...l.machine.clips};
 
+  /// Every clip it can play as its states play them — mirrored where they
+  /// say — what a model has to have ready.
+  Set<String> get playedClips => {
+    for (final l in allLayers) ...l.machine.playedClips,
+  };
+
   /// What is wrong with this graph, in words an author can act on: its
   /// states and their names, the entry, transitions to and from states that
   /// don't exist or that test missing parameters, its blend trees and

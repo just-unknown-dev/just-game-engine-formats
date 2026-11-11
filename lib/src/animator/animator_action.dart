@@ -7,6 +7,7 @@ import 'dart:convert';
 import '../foundation/json_reading.dart';
 import '../foundation/unsupported_format_version.dart';
 import 'animator_events.dart';
+import 'animator_layer.dart';
 import 'animator_state.dart';
 
 /// A stretch of an action's clip, by name: a combo's second swing, a
@@ -93,6 +94,8 @@ class AnimatorAction {
     this.windows = const [],
     this.tags = const [],
     this.atlasPath = '',
+    this.mask = const AnimatorMask(),
+    this.mirror = false,
   });
 
   /// The file ending of an action.
@@ -103,6 +106,10 @@ class AnimatorAction {
 
   /// The clip it plays.
   final String clip;
+
+  /// Whether [clip] plays with left and right swapped (a 3-D model's,
+  /// through its rig).
+  final bool mirror;
 
   /// What it is called — in a state's path while it plays, and when it
   /// ends; [clip] when empty.
@@ -136,6 +143,10 @@ class AnimatorAction {
   /// The atlas or 3-D model the clip was picked from. A hint for tools.
   final String atlasPath;
 
+  /// The bones it moves while it plays — a wave on the left arm only — in
+  /// place of its slot layer's own mask; empty for the layer's.
+  final AnimatorMask mask;
+
   /// [name], or [clip] when it has none.
   String get title => name.isEmpty ? clip : name;
 
@@ -151,6 +162,7 @@ class AnimatorAction {
   AnimatorState get state => AnimatorState(
     name: title,
     clip: clip,
+    mirror: mirror,
     speed: speed,
     loop: false,
     events: events,
@@ -233,6 +245,12 @@ class AnimatorAction {
             if (t is String) t,
         ],
         atlasPath: json['atlas'] as String? ?? '',
+        mask: json['mask'] is Map
+            ? AnimatorMask.fromJson(
+                (json['mask'] as Map).cast<String, dynamic>(),
+              )
+            : const AnimatorMask(),
+        mirror: json['mirror'] as bool? ?? false,
       ),
     );
   }
@@ -252,12 +270,14 @@ class AnimatorAction {
   Map<String, dynamic> toJson() => {
     'version': formatVersion,
     'clip': clip,
+    if (mirror) 'mirror': true,
     if (name.isNotEmpty) 'name': name,
     if (speed != 1) 'speed': speed,
     'fadeIn': fadeIn,
     'fadeOut': fadeOut,
     if (slot.isNotEmpty) 'slot': slot,
     if (atlasPath.isNotEmpty) 'atlas': atlasPath,
+    if (!mask.isEmpty || mask.meshSpace) 'mask': mask.toJson(),
     if (tags.isNotEmpty) 'tags': tags,
     if (sections.isNotEmpty) 'sections': [for (final s in sections) s.toJson()],
     if (events.isNotEmpty) 'events': [for (final e in events) e.toJson()],
@@ -280,6 +300,8 @@ class AnimatorAction {
     List<AnimatorWindow>? windows,
     List<String>? tags,
     String? atlasPath,
+    AnimatorMask? mask,
+    bool? mirror,
   }) => AnimatorAction(
     clip: clip ?? this.clip,
     name: name ?? this.name,
@@ -292,5 +314,7 @@ class AnimatorAction {
     windows: windows ?? this.windows,
     tags: tags ?? this.tags,
     atlasPath: atlasPath ?? this.atlasPath,
+    mask: mask ?? this.mask,
+    mirror: mirror ?? this.mirror,
   );
 }

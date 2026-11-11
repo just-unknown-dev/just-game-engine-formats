@@ -3,6 +3,8 @@ library;
 
 import 'dart:math' as math;
 
+import '../skeleton/clip_ref.dart';
+
 /// How a blend tree places its motions.
 enum AnimatorBlendType {
   /// Along one parameter: each motion at a threshold.
@@ -62,10 +64,15 @@ class AnimatorBlendMotion {
     this.speed = 1.0,
     this.tree,
     this.parameter = '',
+    this.mirror = false,
   });
 
   /// The clip. Ignored when [tree] is set.
   final String clip;
+
+  /// Whether its clip — or its nested [tree]'s — plays with left and right
+  /// swapped: a strafe left made from a strafe right.
+  final bool mirror;
 
   /// Where it sits on a 1-D tree's parameter.
   final double threshold;
@@ -103,6 +110,7 @@ class AnimatorBlendMotion {
               )
             : null,
         parameter: json['parameter'] as String? ?? '',
+        mirror: json['mirror'] as bool? ?? false,
       );
 
   /// This motion as JSON: `clip` always (empty for a nested tree); the rest
@@ -114,6 +122,7 @@ class AnimatorBlendMotion {
     if (y != 0) 'y': y,
     if (speed != 1.0) 'speed': speed,
     if (parameter.isNotEmpty) 'parameter': parameter,
+    if (mirror) 'mirror': true,
     if (tree != null) 'tree': tree!.toJson(),
   };
 
@@ -128,6 +137,7 @@ class AnimatorBlendMotion {
     AnimatorBlendTree? tree,
     bool clearTree = false,
     String? parameter,
+    bool? mirror,
   }) => AnimatorBlendMotion(
     clip: clip ?? this.clip,
     threshold: threshold ?? this.threshold,
@@ -136,6 +146,7 @@ class AnimatorBlendMotion {
     speed: speed ?? this.speed,
     tree: clearTree ? null : tree ?? this.tree,
     parameter: parameter ?? this.parameter,
+    mirror: mirror ?? this.mirror,
   );
 }
 
@@ -474,28 +485,63 @@ class AnimatorBlendTree {
   ///
   /// With [all], every clip it can play is there, in the same order
   /// whatever the parameters, those out of play at weight 0 — what a
-  /// player that blends a fixed list of clips wants.
+  /// player that blends a fixed list of clips wants. With [mirror], every
+  /// clip plays the other way round from how its motion says
+  /// ([ClipRef.mirrorKey]).
   List<AnimatorBlendLeaf> leaves(
     double Function(String parameter) read, {
     bool all = false,
+    bool mirror = false,
   }) {
     final out = <AnimatorBlendLeaf>[];
-    void visit(AnimatorBlendTree t, double weight, double speed, int depth) {
+    void visit(
+      AnimatorBlendTree t,
+      double weight,
+      double speed,
+      int depth,
+      bool mirrored,
+    ) {
       final w = t.weightsOf(read);
       for (var i = 0; i < t.motions.length; i++) {
         final share = weight * w[i];
         if (share <= 0 && !all) continue;
         final m = t.motions[i];
         final nested = m.tree;
+        final flip = mirrored != m.mirror;
         if (nested != null && depth < maxDepth) {
-          visit(nested, share, speed * m.speed, depth + 1);
+          visit(nested, share, speed * m.speed, depth + 1, flip);
         } else if (nested == null && m.clip.isNotEmpty) {
-          out.add(AnimatorBlendLeaf(m.clip, share, speed * m.speed));
+          out.add(
+            AnimatorBlendLeaf(
+              flip ? ClipRef.mirrorKey(m.clip) : m.clip,
+              share,
+              speed * m.speed,
+            ),
+          );
         }
       }
     }
 
-    visit(this, 1, 1, 0);
+    visit(this, 1, 1, 0, mirror);
+    return out;
+  }
+
+  /// Every clip it can play as it plays it: [clips], each mirrored where
+  /// its motions (or [mirror]) say.
+  Set<String> playedClips({bool mirror = false}) {
+    final out = <String>{};
+    void visit(AnimatorBlendTree t, int depth, bool mirrored) {
+      for (final m in t.motions) {
+        final flip = mirrored != m.mirror;
+        if (m.tree != null) {
+          if (depth < maxDepth) visit(m.tree!, depth + 1, flip);
+        } else if (m.clip.isNotEmpty) {
+          out.add(flip ? ClipRef.mirrorKey(m.clip) : m.clip);
+        }
+      }
+    }
+
+    visit(this, 0, mirror);
     return out;
   }
 

@@ -1,6 +1,7 @@
 /// An animator graph's states.
 library;
 
+import '../skeleton/clip_ref.dart';
 import 'animator_behaviour.dart';
 import 'animator_blend_tree.dart';
 import 'animator_driver.dart';
@@ -29,6 +30,7 @@ class AnimatorState {
     this.windows = const [],
     this.drivers = const [],
     this.behaviours = const [],
+    this.mirror = false,
   });
 
   /// What transitions and the graph's entry call it. Names should be
@@ -96,13 +98,22 @@ class AnimatorState {
   /// format 3 feature.
   final List<AnimatorStateBehaviour> behaviours;
 
+  /// Whether its clip — or its blend tree's — plays with left and right
+  /// swapped (a 3-D model's, through its rig): a left punch from a right
+  /// one. A format 3 feature.
+  final bool mirror;
+
   /// The clip this state plays.
   String get clipName => clip.isEmpty ? name : clip;
+
+  /// [clipName] as it plays: mirrored ([ClipRef.mirrorKey]) when [mirror].
+  String get playedClip => mirror ? ClipRef.mirrorKey(clipName) : clipName;
 
   /// The format version it needs: 3 with any format 3 field, else what its
   /// blend tree needs, else 1.
   int get neededVersion {
     if (empty ||
+        mirror ||
         speedParam.isNotEmpty ||
         cycleOffset != 0 ||
         cycleOffsetParam.isNotEmpty ||
@@ -135,6 +146,14 @@ class AnimatorState {
       : blend != null
       ? blend!.clips
       : {clipName};
+
+  /// Every clip it can play as it plays it: [clips], mirrored where it or
+  /// its blend tree's motions say.
+  Set<String> get playedClips => empty
+      ? const {}
+      : blend != null
+      ? blend!.playedClips(mirror: mirror)
+      : {playedClip};
 
   /// A copy with [rename] applied to every parameter it reads or writes.
   AnimatorState renameParameters(String Function(String) rename) {
@@ -199,6 +218,7 @@ class AnimatorState {
         if (b is Map)
           AnimatorStateBehaviour.fromJson(b.cast<String, dynamic>()),
     ],
+    mirror: json['mirror'] as bool? ?? false,
   );
 
   /// This state as a JSON map: `name`, `x` and `y` always; every other
@@ -207,6 +227,7 @@ class AnimatorState {
     'name': name,
     if (empty) 'empty': true,
     if (clip.isNotEmpty) 'clip': clip,
+    if (mirror) 'mirror': true,
     if (speed != 1.0) 'speed': speed,
     if (speedParam.isNotEmpty) 'speedParam': speedParam,
     if (cycleOffset != 0) 'cycleOffset': cycleOffset,
@@ -246,6 +267,7 @@ class AnimatorState {
     List<AnimatorWindow>? windows,
     List<AnimatorDriver>? drivers,
     List<AnimatorStateBehaviour>? behaviours,
+    bool? mirror,
   }) => AnimatorState(
     name: name ?? this.name,
     clip: clip ?? this.clip,
@@ -264,5 +286,6 @@ class AnimatorState {
     windows: windows ?? this.windows,
     drivers: drivers ?? this.drivers,
     behaviours: behaviours ?? this.behaviours,
+    mirror: mirror ?? this.mirror,
   );
 }

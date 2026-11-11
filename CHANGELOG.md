@@ -15,6 +15,23 @@ Animator graph format 3, for the Animator (`just_animator_editor`): Unity's laye
 - **`AnimatorOverrideSet`** (`*.animoverride.json`, format 1): a graph's logic with other clips (`clips`, `clipFor`, `applyTo`), Unity's Animator Override Controller; `isOverrideSet`.
 - **`AnimatorAction`** (`*.animaction.json`, format 1): a clip game code plays on a slot layer over what the states are doing — Unreal's montage: `speed`, `fadeIn`, `fadeOut`, a default `slot`, `sections` (`AnimatorActionSection`: named stretches that go on to the `next`, or `loop`, for combos and holds), `events`, `windows` and `tags`. `state` (what it plays as), `sectionNamed`, `validate`, `isAction`.
 
+- **Skeletons** (`lib/src/skeleton/`), for Rig Studio and the engine's retargeting:
+  - `HumanoidBone`: VRM 1.0's 55 humanoid bones (15 required), each with its parent, body part (`HumanoidBodyPart`), side (`HumanoidSide`) and `mirror`.
+  - `RigFile` (`<model>.rig.json`, format 1): which of a model's bones is each humanoid bone, its `root`, `forward` and `up` (`RigAxis`), a `base` rig it is laid over (`over`), and named `chains` of bones (`RigChain`: `name`, `start`, `end`, `ik`) for retargeting rigs that are not both humanoid; `sidecarOf`, `modelOf`, `chainNamed`, `missingRequired`, `validate`.
+  - `HumanoidAutoMap`: a skeleton's humanoid bones found from its names (Mixamo, Unreal 5, VRoid, Unity, Rigify, Blender `.L`/`.R`) and its tree (`HumanoidAutoMapResult`).
+  - `BoneMaskFile` (`.bonemask.json`, format 1): rules (`BoneMaskEntry`: a bone, a body part or a humanoid bone; a weight; recursive; a `blendDepth` ramp), a default weight, and the space a layer blends in (`BoneMaskSpace`).
+  - `ClipRef`: a clip named across files — `[<model>#]<clip>[~mirror]`; `mirrorKey` and `isMirroredKey`.
+  - `RigFile.expressions` (`RigExpression`: a named set of face shapes' weights — `happy`, `blink`), for a face shapes component.
+  - `RigFile.springs` (`RigSpring`: a run of bones that swings — `stiffness`, `drag`, `gravity`, a hit `radius`) and `RigFile.colliders` (`RigCollider`: a ball, or a capsule with a `tail`, on a bone): VRM's spring bones.
+  - `MirrorNames`: a bone's twin across the body from its name (`hand.L`, `LeftHand`, `J_Bip_L_Hand`, `L_hand`, …); `RigFile.mirror` pairs the ones whose names don't say (`mirrorOf`).
+- **2-D skeletons** (`lib/src/skeleton2d/`): `Skeleton2DFile` (`.skeleton2d.json`, format 1) — `Bone2D`s (place, turn clockwise on screen, scale, shear, length), `Slot2D`s in draw order (bone, attachment, tint, `Slot2DBlend`), `Skin2D`s of `Attachment2D`s (`Attachment2DKind`: an atlas region; a mesh whose points sit in the slot's bone or are held by bones — `VertexWeight2D` — with picture places and triangles: a part that bends; a box: a hitbox outline; a flip-book of regions — `sequence`, `fps`, `imageAt`), named bone `groups` (for bone masks), `Ik2DConstraint`s, `mirror` pairs and `Clip2D`s (bone channels — `boneChannels2D`: rotate, x, y, scale, shear — as `Key2D`s eased linearly, stepped or along a Bézier; slots' attachments and tints; IK mixes; events; the draw order — `drawOrder`; `copyWith`); `twinOf` (mirror pairs, else `.L`/`.R`-style names) and `mirroredClip`; `validate`.
+- `AnimatorMask.asset` (a bone mask file) and `AnimatorMask.meshSpace`; `AnimatorAction.mask`. Graph format 3 and action format 1 hold them: no format change.
+- **Mirrored clips**: `mirror` on `AnimatorState` (`playedClip`, `playedClips`), `AnimatorBlendMotion` and `AnimatorAction` plays the clip with left and right swapped (as `<clip>~mirror`); `AnimatorBlendTree.leaves(mirror:)` and `playedClips`, `AnimatorGraph.playedClips` (what a model has to have ready). Graph format 3 and action format 1 hold them.
+
+### Fixed
+
+- `AnimatorAction.copyWith` kept the action's `mask`: any other change used to drop it.
+
 ### Deprecated
 
 - `AnimatorGraph.usesVersion2`: use `neededVersion >= 2`.
