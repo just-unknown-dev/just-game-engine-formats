@@ -15,6 +15,8 @@
 ///   with.
 /// - [MaterialChain]: a material variant with its parent files laid under
 ///   it, 2-D or 3-D.
+/// - [ParticleEffectFile]: a `.particles.json` 3-D particle effect — its
+///   emitters and the light it gives off.
 /// - [PrefabFile]: a `.prefab.json` scenes and other prefabs place as an
 ///   instance ([PrefabInstance]), made into entities by [PrefabExpander]
 ///   and worked back out by [PrefabCollapse].
@@ -38,6 +40,7 @@ export 'src/animator/animator.dart';
 export 'src/foundation/foundation.dart';
 export 'src/material/material.dart';
 export 'src/migration/migration.dart';
+export 'src/particles/particles.dart';
 export 'src/prefab/prefab.dart';
 export 'src/project/project.dart';
 export 'src/scene/scene.dart';

@@ -40,7 +40,15 @@ const _layers = [
   // What every format reads with.
   ['foundation'],
   // The files that stand alone, and what the migrations share.
-  ['material', 'animator', 'project', 'migration', 'skeleton', 'skeleton2d'],
+  [
+    'material',
+    'animator',
+    'project',
+    'migration',
+    'skeleton',
+    'skeleton2d',
+    'particles',
+  ],
   // Timelines: scenes keep them inline.
   ['timeline'],
   ['scene'],

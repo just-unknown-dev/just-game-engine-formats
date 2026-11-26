@@ -67,7 +67,10 @@ void main() {
     expect(laid.expressionNamed('happy'), happy);
     expect(
       const RigFile(
-        expressions: [RigExpression(name: 'a'), RigExpression(name: 'a')],
+        expressions: [
+          RigExpression(name: 'a'),
+          RigExpression(name: 'a'),
+        ],
       ).validate(),
       ['Two expressions are called "a".'],
     );

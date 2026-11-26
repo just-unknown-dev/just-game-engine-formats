@@ -1,3 +1,14 @@
+## Unreleased
+
+### Added
+
+- **Particle effect files** (`*.particles.json`, `ParticleEffectFile`, format 1): a 3-D effect's emitters (`ParticleEmitterSpec`: duration, loop, prewarm, delay, rate, rate over distance, `ParticleBurst`s, `ParticleShapeSpec`, ranges for lifetime, speed, size, aspect, turn, spin, colour and brightness — `ParticleRange` — colour, size and speed over life — `ParticleGradient`, `ParticleCurve` — gravity, drag, force, `ParticleNoiseSpec`, `ParticleCollisionSpec`, `ParticleSubEmitterSpec`s, `ParticleRenderSpec` with a `ParticleSheetSpec`, `minQuality`), a `ParticleLightSpec` and a cull distance. Only what differs from the defaults is saved. `length`, `validate`, `emitterNamed`, `isParticleEffectPath`. Every part has a `copyWith` (`ParticleEffectFile.copyWith(clearLight:)` takes the light away; a curve's or gradient's keys are put in time order), for the editor's particle window.
+- **Particle extras** in the same format (1), each optional and saved only when used:
+  - trails: `ParticleEmitterSpec.trail`, a `ParticleTrailSpec` — how long its points last, how far apart they are taken, the most kept, width and colour along its length, a built-in sprite or an image, and whether the particle is drawn too (`copyWith(clearTrail:)` takes it away). A trail's fade counts in `ParticleEffectFile.length`;
+  - mesh particles: `ParticleRenderSpec.mesh`, a `ParticleMeshSpec` — a built-in mesh (`cube`, `chunk`, `shard`, `casing`, `ball`) in a colour, metalness and roughness of its own, or a model file's mesh by name in the model's material; whether they cast shadows; the axis they turn about (`copyWith(clearMesh:)` quads again);
+  - collision with the world: `ParticleCollisionMode.world`, with `ParticleCollisionSpec.layers` (a physics layer mask). `validate` reports it on an emitter in the effect's own space;
+  - soft particles: `ParticleRenderSpec.softness`, metres a quad fades over before what is behind it.
+
 ## 0.4.0
 
 Animator graph format 3, for the Animator (`just_animator_editor`): Unity's layers, sub-state machines, transition settings and state behaviours, and Unreal's conduits, state aliases, notifies, montages and root motion. All of it optional and additive: a graph that uses none of it is written as version 1 or 2, byte for byte as before.
