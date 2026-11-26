@@ -48,6 +48,7 @@ const _layers = [
     'skeleton',
     'skeleton2d',
     'particles',
+    'decals',
   ],
   // Timelines: scenes keep them inline.
   ['timeline'],
