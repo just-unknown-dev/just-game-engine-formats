@@ -237,6 +237,60 @@ abstract final class Material2DEffects {
       kinds: _screen,
       description: 'A bulging old screen with colour fringes at the edges.',
     ),
+    Material2DEffect(
+      'aberration',
+      'Chromatic aberration',
+      'screen',
+      [
+        Material2DParam(
+          'amount',
+          'Spread',
+          Material2DValue.number,
+          2.0,
+          min: 0,
+          max: 32,
+          unit: 'px',
+        ),
+      ],
+      kinds: _screen,
+      description:
+          'Red and blue drift apart towards the edges, as through a cheap lens.',
+    ),
+    Material2DEffect(
+      'bloom',
+      'Bloom',
+      'screen',
+      [
+        Material2DParam(
+          'amount',
+          'Strength',
+          Material2DValue.number,
+          0.8,
+          min: 0,
+          max: 4,
+        ),
+        Material2DParam(
+          'threshold',
+          'Threshold',
+          Material2DValue.number,
+          0.6,
+          min: 0,
+          max: 1,
+        ),
+        Material2DParam(
+          'radius',
+          'Spread',
+          Material2DValue.number,
+          12.0,
+          min: 1,
+          max: 64,
+          unit: 'px',
+        ),
+      ],
+      kinds: _screen,
+      description:
+          'Bright things glow: their light spills over what is around them.',
+    ),
 
     // ── Colour ──────────────────────────────────────────────────────────
     Material2DEffect(
@@ -608,6 +662,32 @@ abstract final class Material2DEffects {
       ],
       kinds: _screen,
       description: 'The corners of the frame darkened.',
+    ),
+    Material2DEffect(
+      'grain',
+      'Film grain',
+      'screen',
+      [
+        Material2DParam(
+          'amount',
+          'Amount',
+          Material2DValue.number,
+          0.06,
+          min: 0,
+          max: 1,
+        ),
+        Material2DParam(
+          'size',
+          'Size',
+          Material2DValue.number,
+          1.0,
+          min: 1,
+          max: 8,
+          unit: 'px',
+        ),
+      ],
+      kinds: _screen,
+      description: 'Fine moving noise over the frame, like film.',
     ),
   ];
 

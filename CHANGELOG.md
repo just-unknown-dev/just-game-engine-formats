@@ -1,3 +1,11 @@
+## 0.4.1
+
+Screen effects that glow, for just_game_engine 2.2.0's screen materials.
+
+### Added
+
+- Three effects for 2-D materials of the `screen` kind (`Material2DEffects`): `aberration` (Chromatic aberration: `amount`, px), `bloom` (`amount`, `threshold`, `radius` px) and `grain` (Film grain: `amount`, `size` px). Additive: a file that does not use them reads and saves as before.
+
 ## 0.4.0
 
 Animator graph format 3, for the Animator (`just_animator_editor`): Unity's layers, sub-state machines, transition settings and state behaviours, and Unreal's conduits, state aliases, notifies, montages and root motion. All of it optional and additive: a graph that uses none of it is written as version 1 or 2, byte for byte as before.

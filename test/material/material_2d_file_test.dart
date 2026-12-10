@@ -241,12 +241,16 @@ void main() {
     expect(Material2DEffects.forKind(Material2DKind.screen).map((e) => e.id), [
       'pixelate',
       'crt',
+      'aberration',
+      'bloom',
       'grade',
       'gradientMap',
       'greyscale',
       'scanlines',
       'vignette',
+      'grain',
     ]);
+    expect(Material2DEffects.param('bloom.threshold')!.$2.animatable, isTrue);
     expect(
       () => const Material2DFile().valueOf('sparkle.amount'),
       throwsArgumentError,
